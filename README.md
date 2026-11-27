@@ -4,13 +4,13 @@ Aplicativo Flutter para consulta de saldo e movimentações do Cartão de Transp
 
 ## 1. Design System
 
-O Design System (**Yellow**) está implementado em [`packages/design_system/`](packages/design_system/lib/design_system.dart) e é utilizado diretamente nas telas de Login, Cartão (Home) e Perfil:
+O Design System (**Yellow**) está implementado em [`packages/design_system/`](packages/design_system/lib/design_system.dart) e é utilizado diretamente nas telas de Login, Cartão (Home), Perfil e no showcase do Design System:
 
 - **Tokens:** `YellowColors`, `YellowTypography`, `YellowSpacing`, `YellowShadows`
 - **Tema:** `YellowTheme.light` e `YellowTheme.dark`
 - **Componentes reutilizáveis:** `YellowButton`, `YellowInput`, `BalanceCard`, `CategoryBadge`, `YellowNavigationBar`, `CpfInputFormatter`
 
-A aba e a tela de demonstração (*showcase*) foram removidas da navegação para manter o aplicativo focado no fluxo real de uso, preservando todo o Design System no código.
+A aba **Design System** (*showcase*) está disponível na navegação inferior e apresenta tokens, tipografia, sombras, botões, inputs, badges e o `BalanceCard`.
 
 ## 2. Contas configuradas
 
