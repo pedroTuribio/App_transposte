@@ -30,14 +30,8 @@ class _HomeViewState extends State<HomeView> {
     super.dispose();
   }
 
-  void _showMessage(String message) {
-    ScaffoldMessenger.of(context)
-      ..hideCurrentSnackBar()
-      ..showSnackBar(SnackBar(content: Text(message)));
-  }
-
   Future<void> _openRechargeSheet() async {
-    final result = await showModalBottomSheet<String>(
+    final result = await showModalBottomSheet<RechargeResult>(
       context: context,
       isScrollControlled: true,
       useSafeArea: true,
@@ -49,7 +43,50 @@ class _HomeViewState extends State<HomeView> {
       builder: (context) => _RechargeSheet(viewModel: vm),
     );
     if (!mounted || result == null) return;
-    _showMessage(result);
+    await _showReceipt(result);
+  }
+
+  Future<void> _showReceipt(RechargeResult result) async {
+    await showDialog<void>(
+      context: context,
+      builder: (context) => AlertDialog(
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(YellowSpacing.radiusLg),
+        ),
+        title: Row(
+          children: [
+            const Icon(Icons.check_circle_rounded, color: YellowColors.success),
+            const SizedBox(width: YellowSpacing.sm),
+            const Expanded(
+              child: Text('Recarga concluída', style: YellowTypography.title3),
+            ),
+          ],
+        ),
+        content: _ReceiptContent(result: result),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(context).pop(),
+            child: const Text('Fechar'),
+          ),
+          YellowButton(
+            label: 'Copiar ID',
+            icon: Icons.copy_rounded,
+            expanded: false,
+            onPressed: () async {
+              await Clipboard.setData(
+                ClipboardData(text: result.transaction.id),
+              );
+              if (!context.mounted) return;
+              ScaffoldMessenger.of(context)
+                ..hideCurrentSnackBar()
+                ..showSnackBar(
+                  const SnackBar(content: Text('ID da recarga copiado.')),
+                );
+            },
+          ),
+        ],
+      ),
+    );
   }
 
   @override
@@ -309,6 +346,75 @@ class _ErrorState extends StatelessWidget {
   }
 }
 
+class _ReceiptContent extends StatelessWidget {
+  const _ReceiptContent({required this.result});
+  final RechargeResult result;
+
+  @override
+  Widget build(BuildContext context) {
+    final transaction = result.transaction;
+    final method = transaction.description.replaceFirst('Recarga ', '');
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Container(
+          padding: const EdgeInsets.all(YellowSpacing.md),
+          decoration: BoxDecoration(
+            color: YellowColors.yellow100,
+            borderRadius: BorderRadius.circular(YellowSpacing.radiusMd),
+          ),
+          child: Text(
+            BrFormat.currency(transaction.amount),
+            style: YellowTypography.title1,
+            textAlign: TextAlign.center,
+          ),
+        ),
+        const SizedBox(height: YellowSpacing.md),
+        _ReceiptRow(label: 'Método', value: method),
+        _ReceiptRow(label: 'Data', value: BrFormat.dateTime(transaction.date)),
+        _ReceiptRow(label: 'ID', value: '#${transaction.id}'),
+        _ReceiptRow(
+          label: 'Saldo após',
+          value: BrFormat.currency(result.balance.amount),
+        ),
+        const SizedBox(height: YellowSpacing.sm),
+        const Text(
+          'Comprovante simulado para demonstração.',
+          style: YellowTypography.caption,
+          textAlign: TextAlign.center,
+        ),
+      ],
+    );
+  }
+}
+
+class _ReceiptRow extends StatelessWidget {
+  const _ReceiptRow({required this.label, required this.value});
+  final String label;
+  final String value;
+
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: YellowSpacing.xs),
+      child: Row(
+        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+        children: [
+          Text(label, style: YellowTypography.caption),
+          Flexible(
+            child: Text(
+              value,
+              style: YellowTypography.bodyBold,
+              textAlign: TextAlign.end,
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
 class _RechargeSheet extends StatefulWidget {
   const _RechargeSheet({required this.viewModel});
   final HomeViewModel viewModel;
@@ -350,6 +456,18 @@ class _RechargeSheetState extends State<_RechargeSheet> {
     final amount = (_parsedAmount ?? 0).toStringAsFixed(2);
     return 'MEU-TRANSPORTE-PIX|RECARGA|VALOR:$amount|BENEFICIARIO:CARTAO-ESTUDANTIL';
   }
+
+  String? get _cardBrand {
+    final digits = _cardNumberController.text.replaceAll(RegExp(r'\D'), '');
+    if (digits.startsWith('4')) return 'Visa';
+    final first2 = digits.length >= 2 ? int.tryParse(digits.substring(0, 2)) : null;
+    if (first2 != null && first2 >= 51 && first2 <= 55) return 'Mastercard';
+    final first4 = digits.length >= 4 ? int.tryParse(digits.substring(0, 4)) : null;
+    if (first4 != null && first4 >= 2221 && first4 <= 2720) return 'Mastercard';
+    return null;
+  }
+
+  void _onCardNumberChanged(String _) => setState(() => _cardError = null);
 
   void _clearCardError() {
     if (_cardError == null) return;
@@ -410,11 +528,7 @@ class _RechargeSheetState extends State<_RechargeSheet> {
     if (!mounted) return;
 
     result.when(
-      success: (data) {
-        Navigator.of(context).pop(
-          'Recarga de ${BrFormat.currency(data.transaction.amount)} realizada via $_selectedMethod!',
-        );
-      },
+      success: (data) => Navigator.of(context).pop(data),
       failure: (error) {
         setState(() {
           _submitting = false;
@@ -565,8 +679,20 @@ class _RechargeSheetState extends State<_RechargeSheet> {
             ],
             if (_requiresCard) ...[
               const SizedBox(height: YellowSpacing.md),
-              const Text('Dados do cartão (simulados)',
-                  style: YellowTypography.bodyBold),
+              Row(
+                children: [
+                  const Text('Dados do cartão (simulados)',
+                      style: YellowTypography.bodyBold),
+                  if (_cardBrand != null) ...[
+                    const SizedBox(width: YellowSpacing.sm),
+                    CategoryBadge(
+                      label: _cardBrand!,
+                      tone: BadgeTone.info,
+                      icon: Icons.credit_card_rounded,
+                    ),
+                  ],
+                ],
+              ),
               const SizedBox(height: YellowSpacing.sm),
               YellowInput(
                 label: 'Número do cartão',
@@ -574,12 +700,9 @@ class _RechargeSheetState extends State<_RechargeSheet> {
                 controller: _cardNumberController,
                 prefixIcon: Icons.credit_card_rounded,
                 keyboardType: TextInputType.number,
-                inputFormatters: [
-                  FilteringTextInputFormatter.digitsOnly,
-                  LengthLimitingTextInputFormatter(19),
-                ],
+                inputFormatters: [_CardNumberFormatter()],
                 enabled: !_submitting,
-                onChanged: (_) => _clearCardError(),
+                onChanged: _onCardNumberChanged,
               ),
               YellowInput(
                 label: 'Validade',
@@ -648,6 +771,27 @@ class _CardExpiryFormatter extends TextInputFormatter {
     final text = limited.length > 2
         ? '${limited.substring(0, 2)}/${limited.substring(2)}'
         : limited;
+    return TextEditingValue(
+      text: text,
+      selection: TextSelection.collapsed(offset: text.length),
+    );
+  }
+}
+
+class _CardNumberFormatter extends TextInputFormatter {
+  @override
+  TextEditingValue formatEditUpdate(
+    TextEditingValue oldValue,
+    TextEditingValue newValue,
+  ) {
+    final digits = newValue.text.replaceAll(RegExp(r'\D'), '');
+    final limited = digits.length > 16 ? digits.substring(0, 16) : digits;
+    final buffer = StringBuffer();
+    for (var i = 0; i < limited.length; i++) {
+      if (i > 0 && i % 4 == 0) buffer.write(' ');
+      buffer.write(limited[i]);
+    }
+    final text = buffer.toString();
     return TextEditingValue(
       text: text,
       selection: TextSelection.collapsed(offset: text.length),

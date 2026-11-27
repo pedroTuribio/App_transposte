@@ -75,9 +75,11 @@ packages:
   design_system:
     dependency: "direct main"
     description:
-      path: "packages/design_system"
-      relative: true
-    source: path
+      path: "."
+      ref: main
+      resolved-ref: "8f4ac5ae3bb6238285b10e8cc893e49c3ed7160c"
+      url: "https://github.com/pedroTuribio/App_transposte-design_system.git"
+    source: git
     version: "1.0.0"
   fake_async:
     dependency: transitive

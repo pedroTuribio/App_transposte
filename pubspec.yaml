@@ -14,7 +14,9 @@ dependencies:
   core:
     path: packages/core
   design_system:
-    path: packages/design_system
+    git:
+      url: https://github.com/pedroTuribio/App_transposte-design_system.git
+      ref: main
   qr_flutter: ^4.1.0
 
 dev_dependencies:

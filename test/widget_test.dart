@@ -128,6 +128,12 @@ void main() {
     await tester.tap(find.text('Confirmar recarga'));
     await tester.pumpAndSettle();
 
+    expect(find.text('Recarga concluída'), findsOneWidget);
+    expect(find.text('Método'), findsOneWidget);
+    expect(find.text('#100'), findsOneWidget);
+    await tester.tap(find.text('Fechar'));
+    await tester.pumpAndSettle();
+
     expect(find.text('R\$ 115,00'), findsOneWidget);
     await tester.drag(find.byType(ListView), const Offset(0, -300));
     await tester.pumpAndSettle();
@@ -168,6 +174,9 @@ void main() {
     expect(find.text('R\$ 65,00'), findsOneWidget);
 
     await tester.enterText(find.byType(TextField).at(1), '4111111111111111');
+    await tester.pumpAndSettle();
+    expect(find.text('4111 1111 1111 1111'), findsOneWidget);
+    expect(find.text('Visa'), findsOneWidget);
     await tester.enterText(find.byType(TextField).at(2), '1229');
     await tester.enterText(find.byType(TextField).at(3), '123');
     await tester.pumpAndSettle();
@@ -175,6 +184,11 @@ void main() {
     await tester.ensureVisible(find.text('Confirmar recarga'));
     await tester.pumpAndSettle();
     await tester.tap(find.text('Confirmar recarga'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Recarga concluída'), findsOneWidget);
+    expect(find.text('Método'), findsOneWidget);
+    await tester.tap(find.text('Fechar'));
     await tester.pumpAndSettle();
 
     expect(find.text('R\$ 115,00'), findsOneWidget);
