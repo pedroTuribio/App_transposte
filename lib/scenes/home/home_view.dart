@@ -2,6 +2,7 @@ import 'package:core/core.dart';
 import 'package:design_system/design_system.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:qr_flutter/qr_flutter.dart';
 
 import '../../app/app_navigator.dart';
 import 'home_view_model.dart';
@@ -318,20 +319,56 @@ class _RechargeSheet extends StatefulWidget {
 
 class _RechargeSheetState extends State<_RechargeSheet> {
   final _amountController = TextEditingController(text: '20,00');
+  final _cardNumberController = TextEditingController();
+  final _cardExpiryController = TextEditingController();
+  final _cardCvvController = TextEditingController();
   String _selectedMethod = HomeViewModel.rechargeMethods.first;
   String? _amountError;
+  String? _cardError;
   String? _submitError;
   bool _submitting = false;
 
   @override
   void dispose() {
     _amountController.dispose();
+    _cardNumberController.dispose();
+    _cardExpiryController.dispose();
+    _cardCvvController.dispose();
     super.dispose();
   }
 
   double? get _parsedAmount {
     final value = parseDouble(_amountController.text.trim());
     return value > 0 ? value : null;
+  }
+
+  bool get _isPix => _selectedMethod == 'Pix';
+
+  bool get _requiresCard => _selectedMethod != 'Pix';
+
+  String get _pixPayload {
+    final amount = (_parsedAmount ?? 0).toStringAsFixed(2);
+    return 'MEU-TRANSPORTE-PIX|RECARGA|VALOR:$amount|BENEFICIARIO:CARTAO-ESTUDANTIL';
+  }
+
+  void _clearCardError() {
+    if (_cardError == null) return;
+    setState(() => _cardError = null);
+  }
+
+  String? _validateCard() {
+    final number = _cardNumberController.text.replaceAll(RegExp(r'\D'), '');
+    final expiry = _cardExpiryController.text.trim();
+    final cvv = _cardCvvController.text.trim();
+    if (number.length != 16) return 'Informe os 16 dígitos do cartão.';
+    final match = RegExp(r'^(\d{2})/(\d{2})$').firstMatch(expiry);
+    if (match == null) return 'Informe a validade no formato MM/AA.';
+    final month = int.parse(match.group(1)!);
+    if (month < 1 || month > 12) return 'Mês de validade inválido.';
+    if (cvv.length < 3 || cvv.length > 4) {
+      return 'Informe o CVV com 3 ou 4 dígitos.';
+    }
+    return null;
   }
 
   void _selectPreset(double value) {
@@ -351,9 +388,18 @@ class _RechargeSheetState extends State<_RechargeSheet> {
       return;
     }
 
+    if (_requiresCard) {
+      final cardError = _validateCard();
+      if (cardError != null) {
+        setState(() => _cardError = cardError);
+        return;
+      }
+    }
+
     setState(() {
       _submitting = true;
       _amountError = null;
+      _cardError = null;
       _submitError = null;
     });
 
@@ -473,10 +519,102 @@ class _RechargeSheetState extends State<_RechargeSheet> {
                     selected: _selectedMethod == method,
                     onSelected: _submitting
                         ? null
-                        : (_) => setState(() => _selectedMethod = method),
+                        : (_) => setState(() {
+                              _selectedMethod = method;
+                              _cardError = null;
+                            }),
                   ),
               ],
             ),
+            if (_isPix) ...[
+              const SizedBox(height: YellowSpacing.md),
+              Container(
+                padding: const EdgeInsets.all(YellowSpacing.md),
+                decoration: BoxDecoration(
+                  color: Colors.white,
+                  borderRadius: BorderRadius.circular(YellowSpacing.radiusLg),
+                  boxShadow: YellowShadows.xs,
+                ),
+                child: Column(
+                  children: [
+                    const Text('QR Code Pix (simulado)',
+                        style: YellowTypography.bodyBold),
+                    const SizedBox(height: YellowSpacing.sm),
+                    if (_parsedAmount == null)
+                      const Text(
+                        'Informe um valor válido para gerar o QR Code.',
+                        style: YellowTypography.caption,
+                        textAlign: TextAlign.center,
+                      )
+                    else
+                      QrImageView(
+                        data: _pixPayload,
+                        version: QrVersions.auto,
+                        size: 180,
+                        backgroundColor: Colors.white,
+                      ),
+                    const SizedBox(height: YellowSpacing.xs),
+                    const Text(
+                      'Aponte a câmera para pagar. Recarga simulada para testes.',
+                      style: YellowTypography.caption,
+                      textAlign: TextAlign.center,
+                    ),
+                  ],
+                ),
+              ),
+            ],
+            if (_requiresCard) ...[
+              const SizedBox(height: YellowSpacing.md),
+              const Text('Dados do cartão (simulados)',
+                  style: YellowTypography.bodyBold),
+              const SizedBox(height: YellowSpacing.sm),
+              YellowInput(
+                label: 'Número do cartão',
+                hint: '0000 0000 0000 0000',
+                controller: _cardNumberController,
+                prefixIcon: Icons.credit_card_rounded,
+                keyboardType: TextInputType.number,
+                inputFormatters: [
+                  FilteringTextInputFormatter.digitsOnly,
+                  LengthLimitingTextInputFormatter(19),
+                ],
+                enabled: !_submitting,
+                onChanged: (_) => _clearCardError(),
+              ),
+              YellowInput(
+                label: 'Validade',
+                hint: 'MM/AA',
+                controller: _cardExpiryController,
+                keyboardType: TextInputType.number,
+                inputFormatters: [
+                  FilteringTextInputFormatter.digitsOnly,
+                  _CardExpiryFormatter(),
+                ],
+                enabled: !_submitting,
+                onChanged: (_) => _clearCardError(),
+              ),
+              YellowInput(
+                label: 'CVV',
+                hint: '123',
+                controller: _cardCvvController,
+                obscureText: true,
+                keyboardType: TextInputType.number,
+                inputFormatters: [
+                  FilteringTextInputFormatter.digitsOnly,
+                  LengthLimitingTextInputFormatter(4),
+                ],
+                enabled: !_submitting,
+                onChanged: (_) => _clearCardError(),
+              ),
+            ],
+            if (_cardError != null) ...[
+              const SizedBox(height: YellowSpacing.md),
+              CategoryBadge(
+                label: _cardError!,
+                tone: BadgeTone.danger,
+                icon: Icons.error_outline,
+              ),
+            ],
             if (_submitError != null) ...[
               const SizedBox(height: YellowSpacing.md),
               CategoryBadge(
@@ -495,6 +633,24 @@ class _RechargeSheetState extends State<_RechargeSheet> {
           ],
         ),
       ),
+    );
+  }
+}
+
+class _CardExpiryFormatter extends TextInputFormatter {
+  @override
+  TextEditingValue formatEditUpdate(
+    TextEditingValue oldValue,
+    TextEditingValue newValue,
+  ) {
+    final digits = newValue.text.replaceAll(RegExp(r'\D'), '');
+    final limited = digits.length > 4 ? digits.substring(0, 4) : digits;
+    final text = limited.length > 2
+        ? '${limited.substring(0, 2)}/${limited.substring(2)}'
+        : limited;
+    return TextEditingValue(
+      text: text,
+      selection: TextSelection.collapsed(offset: text.length),
     );
   }
 }

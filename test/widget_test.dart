@@ -8,6 +8,7 @@ import 'package:meu_transporte_app/scenes/home/home_view.dart';
 import 'package:meu_transporte_app/scenes/home/home_view_model.dart';
 import 'package:meu_transporte_app/scenes/home/server_home.dart';
 import 'package:meu_transporte_app/scenes/login/server_login.dart';
+import 'package:qr_flutter/qr_flutter.dart';
 
 class _FakeServerHome implements ServerHome {
   double balance = 65.0;
@@ -112,9 +113,12 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.text('Recarregar cartão'), findsOneWidget);
+    expect(find.byType(QrImageView), findsOneWidget);
     await tester.tap(find.text('R\$ 50,00'));
     await tester.pumpAndSettle();
 
+    await tester.ensureVisible(find.text('Confirmar recarga'));
+    await tester.pumpAndSettle();
     await tester.tap(find.text('Confirmar recarga'));
     await tester.pumpAndSettle();
 
@@ -122,5 +126,51 @@ void main() {
     await tester.drag(find.byType(ListView), const Offset(0, -300));
     await tester.pumpAndSettle();
     expect(find.text('Recarga Pix'), findsOneWidget);
+  });
+
+  testWidgets('Recarga com cartão exige dados antes de concluir', (tester) async {
+    final server = _FakeServerHome();
+    final vm = HomeViewModel(
+      server: server,
+      coordinator: const HomeCoordinator(),
+    );
+
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: YellowTheme.light,
+        home: HomeView(viewModel: vm),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.text('Recarga'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Cartão de Crédito'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Dados do cartão (simulados)'), findsOneWidget);
+    expect(find.byType(QrImageView), findsNothing);
+
+    await tester.tap(find.text('R\$ 50,00'));
+    await tester.pumpAndSettle();
+    await tester.ensureVisible(find.text('Confirmar recarga'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Confirmar recarga'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Informe os 16 dígitos do cartão.'), findsOneWidget);
+    expect(find.text('R\$ 65,00'), findsOneWidget);
+
+    await tester.enterText(find.byType(TextField).at(1), '4111111111111111');
+    await tester.enterText(find.byType(TextField).at(2), '1229');
+    await tester.enterText(find.byType(TextField).at(3), '123');
+    await tester.pumpAndSettle();
+
+    await tester.ensureVisible(find.text('Confirmar recarga'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Confirmar recarga'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('R\$ 115,00'), findsOneWidget);
   });
 }

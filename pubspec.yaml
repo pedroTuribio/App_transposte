@@ -15,6 +15,7 @@ dependencies:
     path: packages/core
   design_system:
     path: packages/design_system
+  qr_flutter: ^4.1.0
 
 dev_dependencies:
   flutter_test:
