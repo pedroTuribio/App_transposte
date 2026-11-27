@@ -1,6 +1,7 @@
 import 'package:core/core.dart';
 import 'package:design_system/design_system.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 
 import '../../app/app_navigator.dart';
 import 'home_view_model.dart';
@@ -32,6 +33,22 @@ class _HomeViewState extends State<HomeView> {
     ScaffoldMessenger.of(context)
       ..hideCurrentSnackBar()
       ..showSnackBar(SnackBar(content: Text(message)));
+  }
+
+  Future<void> _openRechargeSheet() async {
+    final result = await showModalBottomSheet<String>(
+      context: context,
+      isScrollControlled: true,
+      useSafeArea: true,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(
+          top: Radius.circular(YellowSpacing.radiusXl),
+        ),
+      ),
+      builder: (context) => _RechargeSheet(viewModel: vm),
+    );
+    if (!mounted || result == null) return;
+    _showMessage(result);
   }
 
   @override
@@ -98,7 +115,7 @@ class _HomeViewState extends State<HomeView> {
                 child: _Shortcut(
                   icon: Icons.add_card_rounded,
                   label: 'Recarga',
-                  onTap: () => _showMessage(vm.onRechargeTap()),
+                  onTap: _openRechargeSheet,
                 ),
               ),
               const SizedBox(width: YellowSpacing.sm),
@@ -283,6 +300,197 @@ class _ErrorState extends StatelessWidget {
               expanded: false,
               icon: Icons.refresh_rounded,
               onPressed: onRetry,
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _RechargeSheet extends StatefulWidget {
+  const _RechargeSheet({required this.viewModel});
+  final HomeViewModel viewModel;
+
+  @override
+  State<_RechargeSheet> createState() => _RechargeSheetState();
+}
+
+class _RechargeSheetState extends State<_RechargeSheet> {
+  final _amountController = TextEditingController(text: '20,00');
+  String _selectedMethod = HomeViewModel.rechargeMethods.first;
+  String? _amountError;
+  String? _submitError;
+  bool _submitting = false;
+
+  @override
+  void dispose() {
+    _amountController.dispose();
+    super.dispose();
+  }
+
+  double? get _parsedAmount {
+    final value = parseDouble(_amountController.text.trim());
+    return value > 0 ? value : null;
+  }
+
+  void _selectPreset(double value) {
+    setState(() {
+      _amountController.text = '${value.toStringAsFixed(0)},00';
+      _amountError = null;
+      _submitError = null;
+    });
+  }
+
+  Future<void> _submit() async {
+    final amount = parseDouble(_amountController.text.trim());
+    if (amount < 1 || amount > 1000) {
+      setState(() {
+        _amountError = 'Informe um valor entre R\$ 1,00 e R\$ 1.000,00.';
+      });
+      return;
+    }
+
+    setState(() {
+      _submitting = true;
+      _amountError = null;
+      _submitError = null;
+    });
+
+    final result = await widget.viewModel.recharge(
+      amount: amount,
+      method: _selectedMethod,
+    );
+    if (!mounted) return;
+
+    result.when(
+      success: (data) {
+        Navigator.of(context).pop(
+          'Recarga de ${BrFormat.currency(data.transaction.amount)} realizada via $_selectedMethod!',
+        );
+      },
+      failure: (error) {
+        setState(() {
+          _submitting = false;
+          _submitError = error.message;
+        });
+      },
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final bottomInset = MediaQuery.of(context).viewInsets.bottom;
+    final currentAmount = _parsedAmount;
+    return Padding(
+      padding: EdgeInsets.fromLTRB(
+        YellowSpacing.lg,
+        YellowSpacing.lg,
+        YellowSpacing.lg,
+        YellowSpacing.lg + bottomInset,
+      ),
+      child: SingleChildScrollView(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Row(
+              children: [
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      const Text('Recarregar cartão',
+                          style: YellowTypography.title2),
+                      const SizedBox(height: YellowSpacing.xs),
+                      Text(
+                        'Saldo atual: ${widget.viewModel.balanceText}',
+                        style: YellowTypography.body,
+                      ),
+                    ],
+                  ),
+                ),
+                IconButton(
+                  tooltip: 'Fechar',
+                  onPressed:
+                      _submitting ? null : () => Navigator.of(context).pop(),
+                  icon: const Icon(Icons.close_rounded),
+                ),
+              ],
+            ),
+            const SizedBox(height: YellowSpacing.lg),
+            const Text('Valores rápidos', style: YellowTypography.bodyBold),
+            const SizedBox(height: YellowSpacing.sm),
+            Wrap(
+              spacing: YellowSpacing.sm,
+              runSpacing: YellowSpacing.sm,
+              children: [
+                for (final preset in HomeViewModel.rechargePresets)
+                  ChoiceChip(
+                    label: Text(BrFormat.currency(preset)),
+                    selected: currentAmount == preset,
+                    onSelected:
+                        _submitting ? null : (_) => _selectPreset(preset),
+                  ),
+              ],
+            ),
+            const SizedBox(height: YellowSpacing.md),
+            YellowInput(
+              label: 'Valor da recarga (R\$)',
+              hint: 'Ex: 25,00',
+              controller: _amountController,
+              prefixIcon: Icons.attach_money_rounded,
+              keyboardType:
+                  const TextInputType.numberWithOptions(decimal: true),
+              textInputAction: TextInputAction.done,
+              inputFormatters: [
+                FilteringTextInputFormatter.allow(RegExp(r'[0-9,.]')),
+              ],
+              errorText: _amountError,
+              enabled: !_submitting,
+              onChanged: (_) {
+                if (_amountError != null || _submitError != null) {
+                  setState(() {
+                    _amountError = null;
+                    _submitError = null;
+                  });
+                } else {
+                  setState(() {});
+                }
+              },
+              onSubmitted: (_) => _submit(),
+            ),
+            const SizedBox(height: YellowSpacing.sm),
+            const Text('Forma de pagamento', style: YellowTypography.bodyBold),
+            const SizedBox(height: YellowSpacing.sm),
+            Wrap(
+              spacing: YellowSpacing.sm,
+              runSpacing: YellowSpacing.sm,
+              children: [
+                for (final method in HomeViewModel.rechargeMethods)
+                  ChoiceChip(
+                    label: Text(method),
+                    selected: _selectedMethod == method,
+                    onSelected: _submitting
+                        ? null
+                        : (_) => setState(() => _selectedMethod = method),
+                  ),
+              ],
+            ),
+            if (_submitError != null) ...[
+              const SizedBox(height: YellowSpacing.md),
+              CategoryBadge(
+                label: _submitError!,
+                tone: BadgeTone.danger,
+                icon: Icons.error_outline,
+              ),
+            ],
+            const SizedBox(height: YellowSpacing.lg),
+            YellowButton(
+              label: 'Confirmar recarga',
+              icon: Icons.add_card_rounded,
+              isLoading: _submitting,
+              onPressed: _submit,
             ),
           ],
         ),

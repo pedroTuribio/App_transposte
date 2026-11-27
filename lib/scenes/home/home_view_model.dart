@@ -22,6 +22,14 @@ class HomeViewModel extends ChangeNotifier {
   Summary? _summary;
   List<Transaction> _all = const [];
   DateTime? _selectedMonth;
+  bool _isRecharging = false;
+
+  static const List<double> rechargePresets = [10, 20, 50, 100];
+  static const List<String> rechargeMethods = [
+    'Pix',
+    'Cartão de Crédito',
+    'Cartão de Débito',
+  ];
 
   /// Últimos 6 meses (mais recente primeiro) para os chips de filtro.
   late final List<DateTime> months = _buildMonths();
@@ -31,6 +39,7 @@ class HomeViewModel extends ChangeNotifier {
   String? get transactionsError => _transactionsError;
   Summary? get summary => _summary;
   DateTime? get selectedMonth => _selectedMonth;
+  bool get isRecharging => _isRecharging;
 
   String get balanceText =>
       BrFormat.currency(_summary?.balance.amount ?? 0);
@@ -102,9 +111,42 @@ class HomeViewModel extends ChangeNotifier {
     notifyListeners();
   }
 
-  /// Retorna a mensagem exibida ao tocar no atalho "Recarga".
-  String onRechargeTap() =>
-      'Recargas são feitas nos pontos autorizados ou no terminal de integração.';
+  Future<Result<RechargeResult>> recharge({
+    required double amount,
+    required String method,
+  }) async {
+    _isRecharging = true;
+    notifyListeners();
+
+    final result = await _server.recharge(amount: amount, method: method);
+    if (result.errorOrNull?.isUnauthorized == true) {
+      _isRecharging = false;
+      notifyListeners();
+      await _server.clearSession();
+      _coordinator.goToLogin();
+      return result;
+    }
+
+    final data = result.dataOrNull;
+    if (data != null) {
+      final current = _summary;
+      if (current != null) {
+        _summary = Summary(
+          balance: data.balance,
+          cardStatus: current.cardStatus,
+          cardType: current.cardType,
+          holderName: current.holderName,
+          cardNumber: current.cardNumber,
+        );
+      }
+      _all = [data.transaction, ..._all];
+      _transactionsError = null;
+    }
+
+    _isRecharging = false;
+    notifyListeners();
+    return result;
+  }
 
   void onTabSelected(int index) {
     if (index == 0) return;

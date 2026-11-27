@@ -1,34 +1,126 @@
-// This is a basic Flutter widget test.
-//
-// To perform an interaction with a widget in your test, use the WidgetTester
-// utility in the flutter_test package. For example, you can send tap and scroll
-// gestures. You can also use WidgetTester to find child widgets in the widget
-// tree, read text, and verify that the values of widget properties are correct.
-
+import 'package:core/core.dart';
+import 'package:design_system/design_system.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:meu_transporte_app/app/app_navigator.dart';
+import 'package:meu_transporte_app/scenes/home/home_coordinator.dart';
+import 'package:meu_transporte_app/scenes/home/home_view.dart';
+import 'package:meu_transporte_app/scenes/home/home_view_model.dart';
+import 'package:meu_transporte_app/scenes/home/server_home.dart';
+import 'package:meu_transporte_app/scenes/login/server_login.dart';
 
-import 'package:meu_transporte_app/main.dart';
+class _FakeServerHome implements ServerHome {
+  double balance = 65.0;
+  final List<Transaction> items = [
+    Transaction(
+      id: '1',
+      description: 'Passagem - Linha 101',
+      amount: 5.0,
+      type: TransactionType.trip,
+      date: DateTime(2026, 11, 20, 7, 25),
+    ),
+  ];
+  bool shouldFailRecharge = false;
 
-void main() {
-  testWidgets('Counter increments smoke test', (WidgetTester tester) async {
-    // Build our app and trigger a frame.
-    await tester.pumpWidget(const MyApp());
+  @override
+  Future<void> clearSession() async {}
 
-    // Verify that our counter starts at 0.
-    expect(find.text('0'), findsOneWidget);
-    expect(find.text('1'), findsNothing);
+  @override
+  Future<Result<Summary>> loadSummary() async => Success(
+        Summary(
+          balance: Balance(amount: balance),
+          holderName: 'Pedro',
+          cardNumber: '2026 0010 1001 4821',
+        ),
+      );
 
-    // Tap the '+' icon and trigger a frame.
-    await tester.tap(find.byIcon(Icons.add));
-    await tester.pump();
+  @override
+  Future<Result<List<Transaction>>> loadTransactions() async =>
+      Success(List<Transaction>.from(items));
 
-    // Verify that our counter has incremented.
-    expect(find.text('0'), findsNothing);
-    expect(find.text('1'), findsOneWidget);
-  });
+  @override
+  Future<Result<RechargeResult>> recharge({
+    required double amount,
+    required String method,
+  }) async {
+    if (shouldFailRecharge) {
+      return const Failure(AppException('Falha na recarga'));
+    }
+    balance += amount;
+    final tx = Transaction(
+      id: '100',
+      description: 'Recarga $method',
+      amount: amount,
+      type: TransactionType.recharge,
+      date: DateTime.now(),
+    );
+    items.insert(0, tx);
+    return Success(
+      RechargeResult(balance: Balance(amount: balance), transaction: tx),
+    );
+  }
 }
 
-class MyApp {
-  const MyApp();
+void main() {
+  test('Navegação possui apenas as abas Cartão e Perfil', () {
+    expect(AppRoutes.tabs, [AppRoutes.home, AppRoutes.profile]);
+    expect(appNavItems.map((item) => item.label).toList(), ['Cartão', 'Perfil']);
+  });
+
+  test('CPFs de Pedro e Brunna são válidos e mapeados corretamente', () {
+    expect(CpfUtils.isValid('390.533.447-05'), isTrue);
+    expect(CpfUtils.isValid('482.915.730-50'), isTrue);
+    expect(emailFromCpf('390.533.447-05'), 'pedro@gmail.com');
+    expect(emailFromCpf('482.915.730-50'), 'brunna@gmail.com');
+  });
+
+  test('HomeViewModel.recharge atualiza saldo e histórico ao concluir', () async {
+    final server = _FakeServerHome();
+    final vm = HomeViewModel(
+      server: server,
+      coordinator: const HomeCoordinator(),
+    );
+    await vm.load();
+    expect(vm.balanceText, 'R\$ 65,00');
+
+    final res = await vm.recharge(amount: 50, method: 'Pix');
+    expect(res.isSuccess, isTrue);
+    expect(vm.balanceText, 'R\$ 115,00');
+    expect(vm.transactions.first.description, 'Recarga Pix');
+    expect(vm.transactions.first.isRecharge, isTrue);
+  });
+
+  testWidgets('Fluxo de recarga na HomeView atualiza saldo e histórico',
+      (tester) async {
+    final server = _FakeServerHome();
+    final vm = HomeViewModel(
+      server: server,
+      coordinator: const HomeCoordinator(),
+    );
+
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: YellowTheme.light,
+        home: HomeView(viewModel: vm),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    expect(find.text('R\$ 65,00'), findsOneWidget);
+
+    await tester.tap(find.text('Recarga'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Recarregar cartão'), findsOneWidget);
+    await tester.tap(find.text('R\$ 50,00'));
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.text('Confirmar recarga'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('R\$ 115,00'), findsOneWidget);
+    await tester.drag(find.byType(ListView), const Offset(0, -300));
+    await tester.pumpAndSettle();
+    expect(find.text('Recarga Pix'), findsOneWidget);
+  });
 }

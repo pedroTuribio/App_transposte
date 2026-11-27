@@ -1,13 +1,15 @@
 import 'package:core/core.dart';
 
 /// Mapeia o CPF do aluno para o e-mail aceito pelo `carteira_server`.
-/// - CPF de demonstração 123.456.789-09 => ana@carteira.dev
-/// - CPF de demonstração 111.444.777-35 => bruno@carteira.dev
+/// - CPF 390.533.447-05 => pedro@gmail.com
+/// - CPF 482.915.730-50 => brunna@gmail.com
+/// - CPF 123.456.789-09 => ana@carteira.dev
 /// - Demais CPFs => <cpf apenas dígitos>@transporte.dev
 String emailFromCpf(String cpf) {
   const demoUsers = {
+    '39053344705': 'pedro@gmail.com',
+    '48291573050': 'brunna@gmail.com',
     '12345678909': 'ana@carteira.dev',
-    '11144477735': 'bruno@carteira.dev',
   };
   final digits = CpfUtils.digitsOnly(cpf);
   return demoUsers[digits] ?? '$digits@transporte.dev';

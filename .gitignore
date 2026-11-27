@@ -32,6 +32,7 @@ migrate_working_dir/
 .pub/
 /build/
 /coverage/
+packages/design_system/
 
 # Symbolication related
 app.*.symbols

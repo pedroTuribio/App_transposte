@@ -1,4 +1,5 @@
 import '../api/api_client.dart';
+import '../models/recharge_result.dart';
 import '../models/result.dart';
 import '../models/summary.dart';
 import '../models/transaction.dart';
@@ -26,5 +27,19 @@ class BalanceRepository {
           .map(Transaction.fromJson)
           .toList();
     });
+  }
+
+  /// POST /recharge
+  Future<Result<RechargeResult>> recharge({
+    required double amount,
+    String method = 'Pix',
+  }) async {
+    final result = await _api.post('/recharge', body: {
+      'amount': amount,
+      'method': method,
+    });
+    return result.map(
+      (data) => RechargeResult.fromJson(data as Map<String, dynamic>),
+    );
   }
 }
