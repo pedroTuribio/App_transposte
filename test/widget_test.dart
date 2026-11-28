@@ -12,6 +12,10 @@ import 'package:meu_transporte_app/scenes/home/home_view.dart';
 import 'package:meu_transporte_app/scenes/home/home_view_model.dart';
 import 'package:meu_transporte_app/scenes/home/server_home.dart';
 import 'package:meu_transporte_app/scenes/login/server_login.dart';
+import 'package:meu_transporte_app/scenes/support/server_support.dart';
+import 'package:meu_transporte_app/scenes/support/support_coordinator.dart';
+import 'package:meu_transporte_app/scenes/support/support_view.dart';
+import 'package:meu_transporte_app/scenes/support/support_view_model.dart';
 import 'package:qr_flutter/qr_flutter.dart';
 
 class _FakeServerHome implements ServerHome {
@@ -66,12 +70,30 @@ class _FakeServerHome implements ServerHome {
   }
 }
 
+class _FakeServerSupport implements ServerSupport {
+  const _FakeServerSupport();
+
+  @override
+  List<FaqItem> loadFaq() => const [
+        FaqItem(question: 'Como funciona?', answer: 'É uma demonstração.'),
+      ];
+
+  @override
+  Future<String> openTicket({
+    required String subject,
+    required String message,
+  }) async {
+    return 'SUP-123456';
+  }
+}
+
 void main() {
   test('Navegação possui as abas Cartão, Perfil e Design System', () {
     expect(AppRoutes.tabs,
         [AppRoutes.home, AppRoutes.profile, AppRoutes.showcase]);
     expect(appNavItems.map((item) => item.label).toList(),
         ['Cartão', 'Perfil', 'Design System']);
+    expect(AppRoutes.support, '/support');
   });
 
   test('CPFs de Pedro e Brunna são válidos e mapeados corretamente', () {
@@ -138,6 +160,13 @@ void main() {
     await tester.drag(find.byType(ListView), const Offset(0, -300));
     await tester.pumpAndSettle();
     expect(find.text('Recarga Pix'), findsOneWidget);
+
+    await tester.tap(find.text('Recarga Pix'));
+    await tester.pumpAndSettle();
+    expect(find.text('Detalhes da recarga'), findsOneWidget);
+    expect(find.text('#100'), findsOneWidget);
+    await tester.tap(find.byTooltip('Fechar'));
+    await tester.pumpAndSettle();
   });
 
   testWidgets('Recarga com cartão exige dados antes de concluir', (tester) async {
@@ -216,5 +245,38 @@ void main() {
     expect(data!.colorGroups, isNotEmpty);
     expect(data.typography, isNotEmpty);
     expect(data.shadows, isNotEmpty);
+  });
+
+  testWidgets('Suporte abre chamado e mostra protocolo', (tester) async {
+    final vm = SupportViewModel(
+      server: const _FakeServerSupport(),
+      coordinator: const SupportCoordinator(),
+    );
+
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: YellowTheme.light,
+        home: SupportView(viewModel: vm),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    expect(find.text('Ajuda e suporte'), findsOneWidget);
+    expect(vm.faq.first.question, 'Como funciona?');
+
+    await tester.tap(find.text('Outro assunto'));
+    await tester.pumpAndSettle();
+    expect(vm.subject, 'Outro assunto');
+
+    await tester.enterText(
+      find.byType(TextField),
+      'Saldo não atualizou após recarga',
+    );
+    await tester.ensureVisible(find.text('Abrir chamado'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Abrir chamado'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Protocolo: SUP-123456'), findsOneWidget);
   });
 }

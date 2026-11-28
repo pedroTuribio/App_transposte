@@ -130,6 +130,24 @@ class _ProfileViewState extends State<ProfileView> {
                 borderRadius: BorderRadius.circular(YellowSpacing.radiusLg)),
           ),
         ),
+        const SizedBox(height: YellowSpacing.md),
+        Container(
+          decoration: BoxDecoration(
+            color: surface,
+            borderRadius: BorderRadius.circular(YellowSpacing.radiusLg),
+            boxShadow: YellowShadows.sm,
+          ),
+          child: ListTile(
+            leading: const Icon(Icons.help_outline_rounded),
+            title: const Text('Ajuda e suporte',
+                style: YellowTypography.bodyBold),
+            subtitle: const Text('FAQ e chamados simulados'),
+            trailing: const Icon(Icons.chevron_right_rounded),
+            onTap: vm.openSupport,
+            shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(YellowSpacing.radiusLg)),
+          ),
+        ),
         const SizedBox(height: YellowSpacing.xl),
         YellowButton(
           label: 'Sair da Conta',

@@ -62,7 +62,10 @@ class _HomeViewState extends State<HomeView> {
             ),
           ],
         ),
-        content: _ReceiptContent(result: result),
+        content: _ReceiptContent(
+          transaction: result.transaction,
+          balanceAfter: result.balance.amount,
+        ),
         actions: [
           TextButton(
             onPressed: () => Navigator.of(context).pop(),
@@ -85,6 +88,60 @@ class _HomeViewState extends State<HomeView> {
             },
           ),
         ],
+      ),
+    );
+  }
+
+  Future<void> _showTransactionDetail(Transaction transaction) async {
+    await showModalBottomSheet<void>(
+      context: context,
+      isScrollControlled: true,
+      useSafeArea: true,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(
+          top: Radius.circular(YellowSpacing.radiusXl),
+        ),
+      ),
+      builder: (context) => Padding(
+        padding: const EdgeInsets.all(YellowSpacing.lg),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Row(
+              children: [
+                const Expanded(
+                  child: Text('Detalhes da recarga',
+                      style: YellowTypography.title3),
+                ),
+                IconButton(
+                  tooltip: 'Fechar',
+                  onPressed: () => Navigator.of(context).pop(),
+                  icon: const Icon(Icons.close_rounded),
+                ),
+              ],
+            ),
+            const SizedBox(height: YellowSpacing.md),
+            _ReceiptContent(transaction: transaction),
+            const SizedBox(height: YellowSpacing.md),
+            YellowButton(
+              label: 'Copiar ID',
+              icon: Icons.copy_rounded,
+              variant: YellowButtonVariant.outline,
+              onPressed: () async {
+                await Clipboard.setData(
+                  ClipboardData(text: transaction.id),
+                );
+                if (!context.mounted) return;
+                ScaffoldMessenger.of(context)
+                  ..hideCurrentSnackBar()
+                  ..showSnackBar(
+                    const SnackBar(content: Text('ID da recarga copiado.')),
+                  );
+              },
+            ),
+          ],
+        ),
       ),
     );
   }
@@ -211,6 +268,7 @@ class _HomeViewState extends State<HomeView> {
                 transaction: t,
                 amountText: vm.formatAmount(t),
                 dateText: vm.formatDate(t),
+                onTap: t.isRecharge ? () => _showTransactionDetail(t) : null,
               ),
         ],
       ),
@@ -263,11 +321,13 @@ class _TransactionTile extends StatelessWidget {
     required this.transaction,
     required this.amountText,
     required this.dateText,
+    this.onTap,
   });
 
   final Transaction transaction;
   final String amountText;
   final String dateText;
+  final VoidCallback? onTap;
 
   @override
   Widget build(BuildContext context) {
@@ -275,40 +335,54 @@ class _TransactionTile extends StatelessWidget {
     final color = isRecharge ? YellowColors.success : YellowColors.error;
     return Container(
       margin: const EdgeInsets.only(bottom: YellowSpacing.sm),
-      padding: const EdgeInsets.all(YellowSpacing.md),
       decoration: BoxDecoration(
         color: Theme.of(context).colorScheme.surface,
         borderRadius: BorderRadius.circular(YellowSpacing.radiusLg),
         boxShadow: YellowShadows.xs,
       ),
-      child: Row(
-        children: [
-          CircleAvatar(
-            backgroundColor: color.withValues(alpha: 0.12),
-            child: Icon(
-              isRecharge
-                  ? Icons.arrow_downward_rounded
-                  : Icons.directions_bus_rounded,
-              color: color,
-            ),
-          ),
-          const SizedBox(width: YellowSpacing.md),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
+      child: Material(
+        color: Colors.transparent,
+        borderRadius: BorderRadius.circular(YellowSpacing.radiusLg),
+        child: InkWell(
+          onTap: onTap,
+          borderRadius: BorderRadius.circular(YellowSpacing.radiusLg),
+          child: Padding(
+            padding: const EdgeInsets.all(YellowSpacing.md),
+            child: Row(
               children: [
-                Text(transaction.description,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: YellowTypography.bodyBold),
-                Text(dateText, style: YellowTypography.caption),
+                CircleAvatar(
+                  backgroundColor: color.withValues(alpha: 0.12),
+                  child: Icon(
+                    isRecharge
+                        ? Icons.arrow_downward_rounded
+                        : Icons.directions_bus_rounded,
+                    color: color,
+                  ),
+                ),
+                const SizedBox(width: YellowSpacing.md),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(transaction.description,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: YellowTypography.bodyBold),
+                      Text(dateText, style: YellowTypography.caption),
+                    ],
+                  ),
+                ),
+                const SizedBox(width: YellowSpacing.sm),
+                Text(amountText,
+                    style: YellowTypography.bodyBold.copyWith(color: color)),
+                if (onTap != null) ...[
+                  const SizedBox(width: YellowSpacing.xs),
+                  const Icon(Icons.chevron_right_rounded, size: 18),
+                ],
               ],
             ),
           ),
-          const SizedBox(width: YellowSpacing.sm),
-          Text(amountText,
-              style: YellowTypography.bodyBold.copyWith(color: color)),
-        ],
+        ),
       ),
     );
   }
@@ -347,12 +421,16 @@ class _ErrorState extends StatelessWidget {
 }
 
 class _ReceiptContent extends StatelessWidget {
-  const _ReceiptContent({required this.result});
-  final RechargeResult result;
+  const _ReceiptContent({
+    required this.transaction,
+    this.balanceAfter,
+  });
+
+  final Transaction transaction;
+  final double? balanceAfter;
 
   @override
   Widget build(BuildContext context) {
-    final transaction = result.transaction;
     final method = transaction.description.replaceFirst('Recarga ', '');
     return Column(
       mainAxisSize: MainAxisSize.min,
@@ -374,10 +452,11 @@ class _ReceiptContent extends StatelessWidget {
         _ReceiptRow(label: 'Método', value: method),
         _ReceiptRow(label: 'Data', value: BrFormat.dateTime(transaction.date)),
         _ReceiptRow(label: 'ID', value: '#${transaction.id}'),
-        _ReceiptRow(
-          label: 'Saldo após',
-          value: BrFormat.currency(result.balance.amount),
-        ),
+        if (balanceAfter != null)
+          _ReceiptRow(
+            label: 'Saldo após',
+            value: BrFormat.currency(balanceAfter!),
+          ),
         const SizedBox(height: YellowSpacing.sm),
         const Text(
           'Comprovante simulado para demonstração.',

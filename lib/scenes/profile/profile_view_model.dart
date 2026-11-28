@@ -79,4 +79,6 @@ class ProfileViewModel extends ChangeNotifier {
     if (index == 1) return;
     _coordinator.goToTab(index);
   }
+
+  void openSupport() => _coordinator.goToSupport();
 }

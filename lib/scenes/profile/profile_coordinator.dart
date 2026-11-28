@@ -5,6 +5,8 @@ class ProfileCoordinator {
 
   void goToTab(int index) => AppNavigator.goToTab(index);
 
+  void goToSupport() => navigatorKey.currentState?.pushNamed(AppRoutes.support);
+
   void goToLogin() => navigatorKey.currentState?.pushNamedAndRemoveUntil(
         AppRoutes.login,
         (route) => false,
