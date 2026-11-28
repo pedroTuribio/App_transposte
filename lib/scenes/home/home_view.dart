@@ -224,6 +224,8 @@ class _HomeViewState extends State<HomeView> {
             ],
           ),
           const SizedBox(height: YellowSpacing.lg),
+          _StatementEntry(onTap: vm.onStatementTap),
+          const SizedBox(height: YellowSpacing.lg),
           const Text('Histórico', style: YellowTypography.title3),
           const SizedBox(height: YellowSpacing.sm),
           SingleChildScrollView(
@@ -309,6 +311,57 @@ class _Shortcut extends StatelessWidget {
               const SizedBox(height: YellowSpacing.sm),
               Text(label, style: YellowTypography.bodyBold),
             ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _StatementEntry extends StatelessWidget {
+  const _StatementEntry({required this.onTap});
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      decoration: BoxDecoration(
+        color: Theme.of(context).colorScheme.surface,
+        borderRadius: BorderRadius.circular(YellowSpacing.radiusLg),
+        boxShadow: YellowShadows.sm,
+      ),
+      child: Material(
+        color: Colors.transparent,
+        borderRadius: BorderRadius.circular(YellowSpacing.radiusLg),
+        child: InkWell(
+          onTap: onTap,
+          borderRadius: BorderRadius.circular(YellowSpacing.radiusLg),
+          child: Padding(
+            padding: const EdgeInsets.all(YellowSpacing.md),
+            child: Row(
+              children: [
+                Container(
+                  padding: const EdgeInsets.all(YellowSpacing.sm),
+                  decoration: const BoxDecoration(
+                      color: YellowColors.yellow100, shape: BoxShape.circle),
+                  child: const Icon(Icons.receipt_long_rounded,
+                      color: YellowColors.orange600),
+                ),
+                const SizedBox(width: YellowSpacing.md),
+                const Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text('Ver extrato completo',
+                          style: YellowTypography.bodyBold),
+                      Text('Filtros por período e tipo',
+                          style: YellowTypography.caption),
+                    ],
+                  ),
+                ),
+                const Icon(Icons.chevron_right_rounded, size: 18),
+              ],
+            ),
           ),
         ),
       ),

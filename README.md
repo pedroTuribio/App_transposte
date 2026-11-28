@@ -31,7 +31,8 @@ A aba **Design System** (*showcase*) fica na navegação inferior e apresenta to
 ## 3. Funcionalidades
 
 - **Login:** CPF mapeado internamente para e-mail, com token Bearer.
-- **Home:** saldo, cartão, total gasto, última recarga e histórico; recargas clicáveis abrem detalhe com valor, método, data e ID.
+- **Home:** saldo, cartão, total gasto, última recarga e histórico; recargas clicáveis abrem detalhe com valor, método, data e ID, além do atalho para o extrato.
+- **Extrato:** tela `/transactions` com filtros por tipo e período, agrupamento por mês, totais de entradas/saídas, estado vazio e detalhe das recargas.
 - **Recarga:** Pix com QR Code simulado ou crédito/débito com máscara e bandeira; conclusão gera comprovante com ID copiável.
 - **Perfil:** alternância de tema persistida e atalho **Ajuda e suporte**.
 - **Suporte:** FAQ, assuntos, chamado com protocolo e botão **Conversar com atendente** (`/support/chat`) para chat simulado com a atendente Marina.
@@ -85,4 +86,4 @@ flutter analyze
 flutter test
 ```
 
-Última execução: **8 testes aprovados** e `flutter analyze` sem erros nem warnings.
+Última execução: **10 testes aprovados** e `flutter analyze` sem erros nem warnings.

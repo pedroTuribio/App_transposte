@@ -20,6 +20,10 @@ import 'package:meu_transporte_app/scenes/support_chat/server_support_chat.dart'
 import 'package:meu_transporte_app/scenes/support_chat/support_chat_coordinator.dart';
 import 'package:meu_transporte_app/scenes/support_chat/support_chat_view.dart';
 import 'package:meu_transporte_app/scenes/support_chat/support_chat_view_model.dart';
+import 'package:meu_transporte_app/scenes/transactions/server_transactions.dart';
+import 'package:meu_transporte_app/scenes/transactions/transactions_coordinator.dart';
+import 'package:meu_transporte_app/scenes/transactions/transactions_view.dart';
+import 'package:meu_transporte_app/scenes/transactions/transactions_view_model.dart';
 import 'package:qr_flutter/qr_flutter.dart';
 
 class _FakeServerHome implements ServerHome {
@@ -74,6 +78,41 @@ class _FakeServerHome implements ServerHome {
   }
 }
 
+class _FakeServerTransactions implements ServerTransactions {
+  const _FakeServerTransactions();
+
+  @override
+  Future<Result<List<Transaction>>> loadTransactions() async {
+    final now = DateTime.now();
+    return Success([
+      Transaction(
+        id: '1',
+        description: 'Recarga Pix',
+        amount: 50,
+        type: TransactionType.recharge,
+        date: DateTime(now.year, now.month, 20, 10, 30),
+      ),
+      Transaction(
+        id: '2',
+        description: 'Passagem - Linha 101',
+        amount: 5,
+        type: TransactionType.trip,
+        date: DateTime(now.year, now.month, 18, 8, 10),
+      ),
+      Transaction(
+        id: '3',
+        description: 'Recarga Cartão',
+        amount: 20,
+        type: TransactionType.recharge,
+        date: DateTime(now.year, now.month - 1, 5, 9, 0),
+      ),
+    ]);
+  }
+
+  @override
+  Future<void> clearSession() async {}
+}
+
 class _FakeServerSupport implements ServerSupport {
   const _FakeServerSupport();
 
@@ -117,6 +156,7 @@ void main() {
         ['Cartão', 'Perfil', 'Design System']);
     expect(AppRoutes.support, '/support');
     expect(AppRoutes.supportChat, '/support/chat');
+    expect(AppRoutes.transactions, '/transactions');
   });
 
   test('CPFs de Pedro e Brunna são válidos e mapeados corretamente', () {
@@ -159,6 +199,7 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.text('R\$ 65,00'), findsOneWidget);
+    expect(find.text('Ver extrato completo'), findsOneWidget);
 
     await tester.tap(find.text('Recarga'));
     await tester.pumpAndSettle();
@@ -328,5 +369,84 @@ void main() {
 
     expect(find.text('Resposta: Saldo não atualizou'), findsOneWidget);
     expect(vm.messages.length, 3);
+  });
+
+  test('Extrato filtra por tipo e mês e calcula totais', () async {
+    final vm = TransactionsViewModel(
+      server: const _FakeServerTransactions(),
+      coordinator: const TransactionsCoordinator(),
+    );
+    await vm.load();
+
+    expect(vm.resultCount, 3);
+    expect(vm.totalInText, 'R\$ 70,00');
+    expect(vm.totalOutText, 'R\$ 5,00');
+
+    vm.selectType('Passagens');
+    expect(vm.resultCount, 1);
+    expect(vm.totalInText, 'R\$ 0,00');
+
+    final now = DateTime.now();
+    vm.selectType('Todos');
+    vm.selectMonth(DateTime(now.year, now.month - 1));
+    expect(vm.resultCount, 1);
+    expect(vm.grouped.keys.toList(), [
+      BrFormat.monthLabel(DateTime(now.year, now.month - 1)),
+    ]);
+
+    vm.clearFilters();
+    expect(vm.hasFilters, isFalse);
+    expect(vm.resultCount, 3);
+  });
+
+  testWidgets('Extrato completo filtra, mostra vazio e abre detalhe',
+      (tester) async {
+    final vm = TransactionsViewModel(
+      server: const _FakeServerTransactions(),
+      coordinator: const TransactionsCoordinator(),
+    );
+
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: YellowTheme.light,
+        home: TransactionsView(viewModel: vm),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    expect(find.text('Extrato completo'), findsOneWidget);
+    expect(find.text('Movimentações (3)'), findsOneWidget);
+    expect(find.text('Recarga Pix'), findsOneWidget);
+    expect(find.text('Passagem - Linha 101'), findsOneWidget);
+
+    await tester.tap(find.text('Passagens'));
+    await tester.pumpAndSettle();
+    expect(find.text('Movimentações (1)'), findsOneWidget);
+    expect(find.text('1 movimentação no filtro'), findsOneWidget);
+    expect(find.text('Recarga Pix'), findsNothing);
+    expect(find.text('Passagem - Linha 101'), findsOneWidget);
+
+    await tester.tap(find.text('Limpar filtros').first);
+    await tester.pumpAndSettle();
+
+    final now = DateTime.now();
+    final emptyMonth = DateTime(now.year, now.month - 3);
+    await tester.ensureVisible(find.text(BrFormat.monthLabel(emptyMonth)));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text(BrFormat.monthLabel(emptyMonth)));
+    await tester.pumpAndSettle();
+    expect(find.text('Nenhuma movimentação com esses filtros.'), findsOneWidget);
+
+    await tester.tap(find.text('Limpar filtros').first);
+    await tester.pumpAndSettle();
+    expect(find.text('Movimentações (3)'), findsOneWidget);
+
+    await tester.tap(find.text('Recarga Pix'));
+    await tester.pumpAndSettle();
+    expect(find.text('Detalhes da recarga'), findsOneWidget);
+    expect(find.text('#1'), findsOneWidget);
+    await tester.tap(find.byTooltip('Fechar'));
+    await tester.pumpAndSettle();
+    expect(find.text('Detalhes da recarga'), findsNothing);
   });
 }

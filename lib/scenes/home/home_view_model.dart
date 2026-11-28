@@ -154,4 +154,6 @@ class HomeViewModel extends ChangeNotifier {
   }
 
   void onProfileTap() => _coordinator.goToProfile();
+
+  void onStatementTap() => _coordinator.goToTransactions();
 }
