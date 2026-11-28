@@ -1,20 +1,45 @@
 # Meu Transporte
 
-Aplicativo Flutter para consulta de saldo e movimentações do Cartão de Transporte Público Estudantil, acompanhado de um servidor Node.js local para testes.
+Aplicativo Flutter para consulta de saldo e movimentações do Cartão de Transporte Público Estudantil, com recarga simulada e suporte. O backend local em Node.js funciona como **MockServer** para testes.
+
+Repositórios: [app](https://github.com/pedroTuribio/App_transposte) · [Design System Yellow](https://github.com/pedroTuribio/App_transposte-design_system)
 
 ## 1. Design System
 
-O Design System (**Yellow**) está implementado em [`packages/design_system/`](packages/design_system/lib/design_system.dart) e é utilizado diretamente nas telas de Login, Cartão (Home), Perfil e no showcase do Design System:
+O Design System **Yellow** é um pacote separado, consumido pelo app via Git:
+
+```yaml
+design_system:
+  git:
+    url: https://github.com/pedroTuribio/App_transposte-design_system.git
+    ref: main
+```
 
 - **Tokens:** `YellowColors`, `YellowTypography`, `YellowSpacing`, `YellowShadows`
 - **Tema:** `YellowTheme.light` e `YellowTheme.dark`
 - **Componentes reutilizáveis:** `YellowButton`, `YellowInput`, `BalanceCard`, `CategoryBadge`, `YellowNavigationBar`, `CpfInputFormatter`
 
-A aba **Design System** (*showcase*) está disponível na navegação inferior e apresenta tokens, tipografia, sombras, botões, inputs, badges e o `BalanceCard`.
+A aba **Design System** (*showcase*) fica na navegação inferior e apresenta tokens, tipografia, sombras, botões, inputs, badges e o `BalanceCard`.
 
-## 2. Contas configuradas
+## 2. Arquitetura
 
-O aplicativo realiza login por **CPF** (mapeado automaticamente para o e-mail no backend local):
+- **MVVM por cena:** `View → Coordinator → ViewModel → Gateway → API / Storage`.
+- **Estado e erros tipados:** `Result<T>`, `HomeStatus` e `LoginMode`.
+- **Serviços simulados por trás de interfaces:** `ServerHome`, `ServerLogin`, `ServerProfile`, `ServerSupport` e `ServerSupportChat`.
+- **Injeção de dependências** em `AppDependencies`, com troca fácil entre API e mocks nos testes.
+
+## 3. Funcionalidades
+
+- **Login:** CPF mapeado internamente para e-mail, com token Bearer.
+- **Home:** saldo, cartão, total gasto, última recarga e histórico; recargas clicáveis abrem detalhe com valor, método, data e ID.
+- **Recarga:** Pix com QR Code simulado ou crédito/débito com máscara e bandeira; conclusão gera comprovante com ID copiável.
+- **Perfil:** alternância de tema persistida e atalho **Ajuda e suporte**.
+- **Suporte:** FAQ, assuntos, chamado com protocolo e botão **Conversar com atendente** (`/support/chat`) para chat simulado com a atendente Marina.
+- **Showcase:** vitrine do Design System na aba **Design System**.
+
+## 4. Contas configuradas
+
+O aplicativo realiza login por **CPF**:
 
 | Informação | Pedro | Brunna |
 | --- | --- | --- |
@@ -24,9 +49,11 @@ O aplicativo realiza login por **CPF** (mapeado automaticamente para o e-mail no
 
 *(Também há a conta extra de demonstração `123.456.789-09` / `ana@carteira.dev` / `123456`.)*
 
-## 3. Como executar
+## 5. Como executar
 
-### Backend local (Node.js — porta padrão `8080`)
+### MockServer local (Node.js — porta padrão `8080`)
+
+As dependências já estão versionadas em `server/node_modules`; se preferir reinstalar, execute `npm install` dentro de `server`.
 
 ```bash
 cd server
@@ -40,5 +67,22 @@ flutter pub get
 flutter run
 ```
 
+Para abrir no Chrome:
+
+```bash
+flutter run -d chrome
+```
+
 > **Emulador Android:** aponte o endereço do host com:
 > `flutter run --dart-define=API_BASE_URL=http://10.0.2.2:8080`
+
+O MockServer mantém os dados em memória; ao reiniciar o processo, saldo e histórico voltam ao estado inicial.
+
+## 6. Validação
+
+```bash
+flutter analyze
+flutter test
+```
+
+Última execução: **8 testes aprovados** e `flutter analyze` sem erros nem warnings.
