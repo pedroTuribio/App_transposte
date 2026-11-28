@@ -138,7 +138,11 @@ class _ProfileViewState extends State<ProfileView> {
             boxShadow: YellowShadows.sm,
           ),
           child: ListTile(
-            leading: const Icon(Icons.help_outline_rounded),
+            leading: CircleAvatar(
+              backgroundColor: YellowColors.yellow100,
+              child: const Icon(Icons.help_outline_rounded,
+                  color: YellowColors.orange600),
+            ),
             title: const Text('Ajuda e suporte',
                 style: YellowTypography.bodyBold),
             subtitle: const Text('FAQ e chamados simulados'),

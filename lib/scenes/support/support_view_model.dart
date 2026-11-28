@@ -64,5 +64,11 @@ class SupportViewModel extends ChangeNotifier {
     notifyListeners();
   }
 
+  void openChat() {
+    final protocol = _protocol;
+    if (protocol == null) return;
+    _coordinator.goToChat(protocol);
+  }
+
   void goBack() => _coordinator.goBack();
 }

@@ -43,13 +43,17 @@ class _SupportViewState extends State<SupportView> {
               Container(
                 padding: const EdgeInsets.all(YellowSpacing.md),
                 decoration: BoxDecoration(
-                  color: YellowColors.yellow100,
+                  color: Theme.of(context).colorScheme.surface,
                   borderRadius: BorderRadius.circular(YellowSpacing.radiusLg),
+                  boxShadow: YellowShadows.sm,
                 ),
                 child: Row(
                   children: [
-                    const Icon(Icons.support_agent_rounded,
-                        color: YellowColors.orange600, size: 32),
+                    CircleAvatar(
+                      backgroundColor: YellowColors.yellow500,
+                      child: const Icon(Icons.support_agent_rounded,
+                          color: YellowColors.blue900),
+                    ),
                     const SizedBox(width: YellowSpacing.md),
                     Expanded(
                       child: Column(
@@ -125,6 +129,12 @@ class _SupportViewState extends State<SupportView> {
                       Text(
                         'Protocolo: ${vm.protocol}',
                         style: YellowTypography.bodyBold,
+                      ),
+                      const SizedBox(height: YellowSpacing.sm),
+                      YellowButton(
+                        label: 'Conversar com atendente',
+                        icon: Icons.chat_rounded,
+                        onPressed: vm.openChat,
                       ),
                       const SizedBox(height: YellowSpacing.sm),
                       YellowButton(

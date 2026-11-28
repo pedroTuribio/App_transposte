@@ -7,6 +7,7 @@ import '../scenes/login/login_factory.dart';
 import '../scenes/profile/profile_factory.dart';
 import '../scenes/splash/splash_factory.dart';
 import '../scenes/support/support_factory.dart';
+import '../scenes/support_chat/support_chat_factory.dart';
 import 'app_dependencies.dart';
 
 /// Chave global usada por todos os Coordinators para navegar.
@@ -19,6 +20,7 @@ abstract final class AppRoutes {
   static const profile = '/profile';
   static const showcase = '/showcase';
   static const support = '/support';
+  static const supportChat = '/support/chat';
 
   /// Ordem das abas da barra de navegação inferior.
   static const tabs = [home, profile, showcase];
@@ -65,6 +67,12 @@ class AppNavigator {
         return _tab(settings, DesignSystemShowcaseFactory.make(dependencies));
       case AppRoutes.support:
         return _page(settings, SupportFactory.make(dependencies));
+      case AppRoutes.supportChat:
+        final protocol = settings.arguments as String? ?? 'SUP-000000';
+        return _page(
+          settings,
+          SupportChatFactory.make(dependencies, protocol: protocol),
+        );
       case AppRoutes.splash:
       default:
         return _page(settings, SplashFactory.make(dependencies));

@@ -16,6 +16,10 @@ import 'package:meu_transporte_app/scenes/support/server_support.dart';
 import 'package:meu_transporte_app/scenes/support/support_coordinator.dart';
 import 'package:meu_transporte_app/scenes/support/support_view.dart';
 import 'package:meu_transporte_app/scenes/support/support_view_model.dart';
+import 'package:meu_transporte_app/scenes/support_chat/server_support_chat.dart';
+import 'package:meu_transporte_app/scenes/support_chat/support_chat_coordinator.dart';
+import 'package:meu_transporte_app/scenes/support_chat/support_chat_view.dart';
+import 'package:meu_transporte_app/scenes/support_chat/support_chat_view_model.dart';
 import 'package:qr_flutter/qr_flutter.dart';
 
 class _FakeServerHome implements ServerHome {
@@ -87,6 +91,24 @@ class _FakeServerSupport implements ServerSupport {
   }
 }
 
+class _FakeServerSupportChat implements ServerSupportChat {
+  const _FakeServerSupportChat();
+
+  @override
+  List<ChatMessage> initialMessages({required String protocol}) => [
+        ChatMessage(
+          text: 'Olá! Protocolo $protocol.',
+          sender: ChatSender.attendant,
+          time: DateTime(2026, 11, 27, 10, 0),
+        ),
+      ];
+
+  @override
+  Future<String> reply({required String message}) async {
+    return 'Resposta: $message';
+  }
+}
+
 void main() {
   test('Navegação possui as abas Cartão, Perfil e Design System', () {
     expect(AppRoutes.tabs,
@@ -94,6 +116,7 @@ void main() {
     expect(appNavItems.map((item) => item.label).toList(),
         ['Cartão', 'Perfil', 'Design System']);
     expect(AppRoutes.support, '/support');
+    expect(AppRoutes.supportChat, '/support/chat');
   });
 
   test('CPFs de Pedro e Brunna são válidos e mapeados corretamente', () {
@@ -278,5 +301,32 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.text('Protocolo: SUP-123456'), findsOneWidget);
+    expect(find.text('Conversar com atendente'), findsOneWidget);
+  });
+
+  testWidgets('Chat de suporte responde usando o protocolo', (tester) async {
+    final vm = SupportChatViewModel(
+      server: const _FakeServerSupportChat(),
+      coordinator: const SupportChatCoordinator(),
+      protocol: 'SUP-155117',
+    );
+
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: YellowTheme.light,
+        home: SupportChatView(viewModel: vm),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    expect(find.text('Protocolo SUP-155117 · Online'), findsOneWidget);
+    expect(find.text('Olá! Protocolo SUP-155117.'), findsOneWidget);
+
+    await tester.enterText(find.byType(TextField), 'Saldo não atualizou');
+    await tester.tap(find.byTooltip('Enviar'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Resposta: Saldo não atualizou'), findsOneWidget);
+    expect(vm.messages.length, 3);
   });
 }
