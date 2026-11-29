@@ -54,10 +54,11 @@ O aplicativo realiza login por **CPF**:
 
 ### MockServer local (Node.js — porta padrão `8080`)
 
-As dependências já estão versionadas em `server/node_modules`; se preferir reinstalar, execute `npm install` dentro de `server`.
+Instale as dependências uma vez dentro de `server` (`node_modules` não é versionado).
 
 ```bash
 cd server
+npm install
 node server.js
 ```
 
