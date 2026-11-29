@@ -38,4 +38,11 @@ class AuthRepository {
     final result = await _api.post('/auth/logout');
     return result.map<void>((_) {});
   }
+
+  Future<Result<void>> setPassword({required String password}) async {
+    final result = await _api.post('/auth/set-password', body: {
+      'password': password,
+    });
+    return result.map<void>((_) {});
+  }
 }

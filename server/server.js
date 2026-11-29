@@ -151,6 +151,15 @@ app.post('/auth/logout', auth, (req, res) => {
   res.json({ ok: true });
 });
 
+app.post('/auth/set-password', auth, (req, res) => {
+  const password = String(req.body?.password || '');
+  if (password.length < 6) {
+    return res.status(400).json({ message: 'A senha deve ter ao menos 6 caracteres.' });
+  }
+  req.user.passwordHash = hash(password);
+  res.json({ ok: true });
+});
+
 app.get('/me', auth, (req, res) => {
   res.json(publicUser(req.user));
 });

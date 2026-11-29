@@ -12,6 +12,10 @@ import 'package:meu_transporte_app/scenes/home/home_view.dart';
 import 'package:meu_transporte_app/scenes/home/home_view_model.dart';
 import 'package:meu_transporte_app/scenes/home/server_home.dart';
 import 'package:meu_transporte_app/scenes/login/server_login.dart';
+import 'package:meu_transporte_app/scenes/profile/profile_coordinator.dart';
+import 'package:meu_transporte_app/scenes/profile/profile_view.dart';
+import 'package:meu_transporte_app/scenes/profile/profile_view_model.dart';
+import 'package:meu_transporte_app/scenes/profile/server_profile.dart';
 import 'package:meu_transporte_app/scenes/support/server_support.dart';
 import 'package:meu_transporte_app/scenes/support/support_coordinator.dart';
 import 'package:meu_transporte_app/scenes/support/support_view.dart';
@@ -111,6 +115,40 @@ class _FakeServerTransactions implements ServerTransactions {
 
   @override
   Future<void> clearSession() async {}
+}
+
+class _FakeServerProfile implements ServerProfile {
+  String? savedPassword;
+  bool shouldFail = false;
+
+  @override
+  Future<Result<User>> loadUser() async => const Success(
+        User(
+          id: '1',
+          name: 'Pedro',
+          email: 'pedro@gmail.com',
+          cpf: '39053344705',
+          registration: '202600101',
+        ),
+      );
+
+  @override
+  Future<Result<void>> logout() async => const Success<void>(null);
+
+  @override
+  Future<Result<void>> setPassword({required String password}) async {
+    if (shouldFail) {
+      return const Failure<void>(AppException('Falha ao salvar senha'));
+    }
+    savedPassword = password;
+    return const Success<void>(null);
+  }
+
+  @override
+  bool get isDarkTheme => false;
+
+  @override
+  Future<void> setDarkTheme(bool value) async {}
 }
 
 class _FakeServerSupport implements ServerSupport {
@@ -448,5 +486,70 @@ void main() {
     await tester.tap(find.byTooltip('Fechar'));
     await tester.pumpAndSettle();
     expect(find.text('Detalhes da recarga'), findsNothing);
+  });
+
+  test('Perfil valida e salva nova senha', () async {
+    final server = _FakeServerProfile();
+    final vm = ProfileViewModel(
+      server: server,
+      coordinator: const ProfileCoordinator(),
+    );
+    await vm.load();
+
+    expect(vm.validateNewPassword(''), 'Informe a nova senha.');
+    expect(vm.validateNewPassword('12345'),
+        'A senha deve ter ao menos 6 caracteres.');
+    expect(vm.validateConfirmation('123456', '654321'),
+        'As senhas não conferem.');
+
+    expect(await vm.saveNewPassword(password: '123456'), isTrue);
+    expect(server.savedPassword, '123456');
+    expect(vm.passwordFormError, isNull);
+
+    server.shouldFail = true;
+    expect(await vm.saveNewPassword(password: 'abcdef'), isFalse);
+    expect(vm.passwordFormError, 'Falha ao salvar senha');
+  });
+
+  testWidgets('Perfil abre sheet e cria nova senha', (tester) async {
+    final server = _FakeServerProfile();
+    final vm = ProfileViewModel(
+      server: server,
+      coordinator: const ProfileCoordinator(),
+    );
+
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: YellowTheme.light,
+        home: ProfileView(viewModel: vm),
+      ),
+    );
+    await tester.pumpAndSettle();
+    final newPasswordTile = find.text('Criar nova senha', skipOffstage: false);
+    await tester.ensureVisible(newPasswordTile);
+    await tester.pumpAndSettle();
+    expect(find.text('Criar nova senha'), findsOneWidget);
+    await tester.tap(find.text('Criar nova senha'));
+    await tester.pumpAndSettle();
+    expect(find.text('Salvar nova senha'), findsOneWidget);
+
+    await tester.tap(find.text('Salvar nova senha'));
+    await tester.pumpAndSettle();
+    expect(find.text('Informe a nova senha.'), findsOneWidget);
+    expect(find.text('Confirme a nova senha.'), findsOneWidget);
+
+    await tester.enterText(find.byType(TextField).at(0), '123456');
+    await tester.enterText(find.byType(TextField).at(1), '654321');
+    await tester.tap(find.text('Salvar nova senha'));
+    await tester.pumpAndSettle();
+    expect(find.text('As senhas não conferem.'), findsOneWidget);
+
+    await tester.enterText(find.byType(TextField).at(1), '123456');
+    await tester.tap(find.text('Salvar nova senha'));
+    await tester.pumpAndSettle();
+
+    expect(server.savedPassword, '123456');
+    expect(find.text('Senha atualizada com sucesso.'), findsOneWidget);
+    expect(find.text('Salvar nova senha'), findsNothing);
   });
 }

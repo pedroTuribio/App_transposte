@@ -22,11 +22,15 @@ class ProfileViewModel extends ChangeNotifier {
   User? _user;
   bool _isDark;
   bool _isLoggingOut = false;
+  bool _isSavingPassword = false;
+  String? _passwordFormError;
 
   ProfileStatus get status => _status;
   String? get errorMessage => _errorMessage;
   bool get isDark => _isDark;
   bool get isLoggingOut => _isLoggingOut;
+  bool get isSavingPassword => _isSavingPassword;
+  String? get passwordFormError => _passwordFormError;
 
   String get name => _user?.name.isNotEmpty == true ? _user!.name : 'Estudante';
   String get email => _user?.email ?? '';
@@ -81,4 +85,46 @@ class ProfileViewModel extends ChangeNotifier {
   }
 
   void openSupport() => _coordinator.goToSupport();
+
+  String? validateNewPassword(String value) {
+    if (value.isEmpty) return 'Informe a nova senha.';
+    if (value.length < 6) return 'A senha deve ter ao menos 6 caracteres.';
+    return null;
+  }
+
+  String? validateConfirmation(String value, String password) {
+    if (value.isEmpty) return 'Confirme a nova senha.';
+    if (value != password) return 'As senhas não conferem.';
+    return null;
+  }
+
+  void clearPasswordFormError() {
+    if (_passwordFormError == null) return;
+    _passwordFormError = null;
+    notifyListeners();
+  }
+
+  Future<bool> saveNewPassword({required String password}) async {
+    if (_isSavingPassword) return false;
+    _isSavingPassword = true;
+    _passwordFormError = null;
+    notifyListeners();
+
+    final result = await _server.setPassword(password: password);
+    _isSavingPassword = false;
+
+    if (result is Failure<void>) {
+      if (result.error.isUnauthorized) {
+        await _server.logout();
+        _coordinator.goToLogin();
+        return false;
+      }
+      _passwordFormError = result.error.message;
+      notifyListeners();
+      return false;
+    }
+
+    notifyListeners();
+    return true;
+  }
 }

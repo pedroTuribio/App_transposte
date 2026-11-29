@@ -7,6 +7,8 @@ abstract class ServerProfile {
   /// POST /auth/logout + limpeza da sessão local.
   Future<Result<void>> logout();
 
+  Future<Result<void>> setPassword({required String password});
+
   bool get isDarkTheme;
   Future<void> setDarkTheme(bool value);
 }
@@ -45,6 +47,10 @@ class ServerProfileImpl implements ServerProfile {
     await _storage.clearSession();
     return result;
   }
+
+  @override
+  Future<Result<void>> setPassword({required String password}) =>
+      _auth.setPassword(password: password);
 
   @override
   bool get isDarkTheme => _theme.value == ThemeMode.dark;
