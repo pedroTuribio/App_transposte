@@ -28,78 +28,132 @@ class _TransactionsViewState extends State<TransactionsView> {
     super.dispose();
   }
 
+  Future<void> _copyId(BuildContext context, String id) async {
+    await Clipboard.setData(ClipboardData(text: id));
+    if (!context.mounted) return;
+    ScaffoldMessenger.of(context)
+      ..hideCurrentSnackBar()
+      ..showSnackBar(
+        const SnackBar(content: Text('ID da recarga copiado.')),
+      );
+  }
+
   Future<void> _showTransactionDetail(Transaction transaction) async {
+    final method = transaction.description.replaceFirst('Recarga ', '');
     await showModalBottomSheet<void>(
       context: context,
       isScrollControlled: true,
       useSafeArea: true,
+      backgroundColor: Theme.of(context).colorScheme.surface,
       shape: const RoundedRectangleBorder(
         borderRadius: BorderRadius.vertical(
           top: Radius.circular(YellowSpacing.radiusXl),
         ),
       ),
-      builder: (context) => Padding(
-        padding: const EdgeInsets.all(YellowSpacing.lg),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            Row(
-              children: [
-                const Expanded(
-                  child: Text('Detalhes da recarga',
-                      style: YellowTypography.title3),
-                ),
-                IconButton(
-                  tooltip: 'Fechar',
-                  onPressed: () => Navigator.of(context).pop(),
-                  icon: const Icon(Icons.close_rounded),
-                ),
-              ],
-            ),
-            const SizedBox(height: YellowSpacing.md),
-            Container(
-              padding: const EdgeInsets.all(YellowSpacing.md),
-              decoration: BoxDecoration(
-                color: YellowColors.yellow100,
-                borderRadius: BorderRadius.circular(YellowSpacing.radiusMd),
+      builder: (context) {
+        final isDark = Theme.of(context).brightness == Brightness.dark;
+        final dividerColor =
+            isDark ? YellowColors.darkOutline : YellowColors.neutral200;
+        final noteColor =
+            isDark ? YellowColors.neutral300 : YellowColors.neutral500;
+        return SingleChildScrollView(
+          padding: const EdgeInsets.fromLTRB(
+            YellowSpacing.lg,
+            YellowSpacing.sm,
+            YellowSpacing.lg,
+            YellowSpacing.lg,
+          ),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              const _SheetHandle(),
+              const SizedBox(height: YellowSpacing.md),
+              Row(
+                children: [
+                  const Expanded(
+                    child: Text(
+                      'Detalhes da recarga',
+                      style: YellowTypography.title3,
+                    ),
+                  ),
+                  IconButton(
+                    tooltip: 'Fechar',
+                    onPressed: () => Navigator.of(context).pop(),
+                    icon: const Icon(Icons.close_rounded),
+                  ),
+                ],
               ),
-              child: Text(
-                BrFormat.currency(transaction.amount),
-                style: YellowTypography.title1,
-                textAlign: TextAlign.center,
+              const SizedBox(height: YellowSpacing.sm),
+              _AmountHero(amount: transaction.amount),
+              const SizedBox(height: YellowSpacing.lg),
+              Container(
+                decoration: BoxDecoration(
+                  color: Theme.of(context).colorScheme.surface,
+                  borderRadius: BorderRadius.circular(YellowSpacing.radiusLg),
+                  border: Border.all(color: dividerColor),
+                ),
+                child: Column(
+                  children: [
+                    _DetailRow(
+                      icon: Icons.payments_outlined,
+                      label: 'Método',
+                      value: method,
+                    ),
+                    Divider(height: 1, thickness: 1, color: dividerColor),
+                    _DetailRow(
+                      icon: Icons.calendar_today_outlined,
+                      label: 'Data',
+                      value: vm.formatDate(transaction),
+                    ),
+                    Divider(height: 1, thickness: 1, color: dividerColor),
+                    _DetailRow(
+                      icon: Icons.confirmation_number_outlined,
+                      label: 'ID da transação',
+                      value: '#${transaction.id}',
+                    ),
+                  ],
+                ),
               ),
-            ),
-            const SizedBox(height: YellowSpacing.md),
-            _DetailRow(label: 'Método', value: transaction.description),
-            _DetailRow(label: 'Data', value: vm.formatDate(transaction)),
-            _DetailRow(label: 'ID', value: '#${transaction.id}'),
-            const SizedBox(height: YellowSpacing.sm),
-            const Text(
-              'Comprovante simulado para demonstração.',
-              style: YellowTypography.caption,
-              textAlign: TextAlign.center,
-            ),
-            const SizedBox(height: YellowSpacing.md),
-            YellowButton(
-              label: 'Copiar ID',
-              icon: Icons.copy_rounded,
-              variant: YellowButtonVariant.outline,
-              onPressed: () async {
-                await Clipboard.setData(
-                  ClipboardData(text: transaction.id),
-                );
-                if (!context.mounted) return;
-                ScaffoldMessenger.of(context)
-                  ..hideCurrentSnackBar()
-                  ..showSnackBar(
-                    const SnackBar(content: Text('ID da recarga copiado.')),
-                  );
-              },
-            ),
-          ],
-        ),
-      ),
+              const SizedBox(height: YellowSpacing.md),
+              Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Icon(Icons.info_outline_rounded, size: 15, color: noteColor),
+                  const SizedBox(width: YellowSpacing.sm),
+                  Expanded(
+                    child: Text(
+                      'Comprovante simulado para demonstração.',
+                      style:
+                          YellowTypography.caption.copyWith(color: noteColor),
+                    ),
+                  ),
+                ],
+              ),
+              const SizedBox(height: YellowSpacing.lg),
+              Row(
+                children: [
+                  Expanded(
+                    child: YellowButton(
+                      label: 'Copiar ID',
+                      icon: Icons.copy_rounded,
+                      variant: YellowButtonVariant.outline,
+                      onPressed: () => _copyId(context, transaction.id),
+                    ),
+                  ),
+                  const SizedBox(width: YellowSpacing.sm),
+                  Expanded(
+                    child: YellowButton(
+                      label: 'Fechar',
+                      onPressed: () => Navigator.of(context).pop(),
+                    ),
+                  ),
+                ],
+              ),
+            ],
+          ),
+        );
+      },
     );
   }
 
@@ -284,8 +338,7 @@ class _SummaryValue extends StatelessWidget {
       children: [
         Text(label, style: YellowTypography.caption),
         const SizedBox(height: YellowSpacing.xxs),
-        Text(value,
-            style: YellowTypography.bodyBold.copyWith(color: color)),
+        Text(value, style: YellowTypography.bodyBold.copyWith(color: color)),
       ],
     );
   }
@@ -411,8 +464,7 @@ class _ErrorState extends StatelessWidget {
             const Icon(Icons.cloud_off_rounded, size: 56),
             const SizedBox(height: YellowSpacing.md),
             Text(message,
-                textAlign: TextAlign.center,
-                style: YellowTypography.bodyLarge),
+                textAlign: TextAlign.center, style: YellowTypography.bodyLarge),
             const SizedBox(height: YellowSpacing.lg),
             YellowButton(
               label: 'Tentar novamente',
@@ -428,19 +480,37 @@ class _ErrorState extends StatelessWidget {
 }
 
 class _DetailRow extends StatelessWidget {
-  const _DetailRow({required this.label, required this.value});
+  const _DetailRow({
+    required this.icon,
+    required this.label,
+    required this.value,
+  });
 
+  final IconData icon;
   final String label;
   final String value;
 
   @override
   Widget build(BuildContext context) {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final labelColor =
+        isDark ? YellowColors.neutral300 : YellowColors.neutral500;
     return Padding(
-      padding: const EdgeInsets.symmetric(vertical: YellowSpacing.xs),
+      padding: const EdgeInsets.symmetric(
+        horizontal: YellowSpacing.md,
+        vertical: YellowSpacing.sm + YellowSpacing.xs,
+      ),
       child: Row(
-        mainAxisAlignment: MainAxisAlignment.spaceBetween,
         children: [
-          Text(label, style: YellowTypography.caption),
+          Icon(icon, size: 18, color: labelColor),
+          const SizedBox(width: YellowSpacing.md),
+          Expanded(
+            child: Text(
+              label,
+              style: YellowTypography.caption.copyWith(color: labelColor),
+            ),
+          ),
+          const SizedBox(width: YellowSpacing.sm),
           Flexible(
             child: Text(
               value,
@@ -449,6 +519,114 @@ class _DetailRow extends StatelessWidget {
             ),
           ),
         ],
+      ),
+    );
+  }
+}
+
+class _AmountHero extends StatelessWidget {
+  const _AmountHero({required this.amount});
+
+  final double amount;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.all(YellowSpacing.md),
+      decoration: BoxDecoration(
+        color: YellowColors.blue900,
+        borderRadius: BorderRadius.circular(YellowSpacing.radiusLg),
+        boxShadow: YellowShadows.md,
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              const _StatusPill(),
+              const Spacer(),
+              Icon(
+                Icons.receipt_long_rounded,
+                size: 28,
+                color: Colors.white.withValues(alpha: 0.22),
+              ),
+            ],
+          ),
+          const SizedBox(height: YellowSpacing.md),
+          Text(
+            'Valor da recarga',
+            style: YellowTypography.caption.copyWith(
+              color: Colors.white.withValues(alpha: 0.72),
+              letterSpacing: 0.3,
+            ),
+          ),
+          const SizedBox(height: YellowSpacing.xs),
+          Text(
+            BrFormat.currency(amount),
+            style: YellowTypography.title1.copyWith(
+              color: Colors.white,
+              letterSpacing: -0.5,
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _StatusPill extends StatelessWidget {
+  const _StatusPill();
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.symmetric(
+        horizontal: YellowSpacing.sm,
+        vertical: YellowSpacing.xxs + 2,
+      ),
+      decoration: BoxDecoration(
+        color: YellowColors.yellow500.withValues(alpha: 0.16),
+        borderRadius: BorderRadius.circular(YellowSpacing.radiusPill),
+        border: Border.all(
+          color: YellowColors.yellow500.withValues(alpha: 0.38),
+        ),
+      ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          const Icon(
+            Icons.check_circle_rounded,
+            size: 13,
+            color: YellowColors.yellow500,
+          ),
+          const SizedBox(width: YellowSpacing.xs),
+          Text(
+            'Concluída',
+            style: YellowTypography.caption.copyWith(
+              color: YellowColors.yellow500,
+              fontWeight: FontWeight.w600,
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _SheetHandle extends StatelessWidget {
+  const _SheetHandle();
+
+  @override
+  Widget build(BuildContext context) {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    return Center(
+      child: Container(
+        width: 40,
+        height: 4,
+        decoration: BoxDecoration(
+          color: isDark ? YellowColors.darkOutline : YellowColors.neutral300,
+          borderRadius: BorderRadius.circular(YellowSpacing.radiusPill),
+        ),
       ),
     );
   }
