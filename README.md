@@ -26,6 +26,7 @@ A aba **Design System** (*showcase*) fica na navegação inferior e apresenta to
 - **MVVM por cena:** `View → Coordinator → ViewModel → Gateway → API / Storage`.
 - **Estado e erros tipados:** `Result<T>`, `HomeStatus` e `LoginMode`.
 - **Serviços simulados por trás de interfaces:** `ServerHome`, `ServerLogin`, `ServerProfile`, `ServerSupport` e `ServerSupportChat`.
+- **Persistência local:** sessão, tema e chamados de suporte via `SharedPreferences`.
 - **Injeção de dependências** em `AppDependencies`, com troca fácil entre API e mocks nos testes.
 
 ## 3. Funcionalidades
@@ -35,7 +36,7 @@ A aba **Design System** (*showcase*) fica na navegação inferior e apresenta to
 - **Extrato:** tela `/transactions` com filtros por tipo e período, agrupamento por mês, totais de entradas/saídas, estado vazio e detalhe das recargas.
 - **Recarga:** Pix com QR Code simulado ou crédito/débito com máscara e bandeira; conclusão gera comprovante com ID copiável.
 - **Perfil:** dados do aluno, tema persistido, **Criar nova senha** (`POST /auth/set-password`) e atalho **Ajuda e suporte**.
-- **Suporte:** FAQ, assuntos, chamado com protocolo e botão **Conversar com atendente** (`/support/chat`) para chat simulado com a atendente Marina.
+- **Suporte:** FAQ, assuntos, abertura de chamado com protocolo, **Meus chamados** persistidos (Aberto → Em análise → Resolvido) e botão **Conversar com atendente** (`/support/chat`) para chat simulado com a atendente Marina. O comprovante e o detalhe de uma recarga têm o atalho **Preciso de ajuda com esta recarga**, que abre o chamado com assunto, mensagem e ID já preenchidos.
 - **Showcase:** vitrine do Design System na aba **Design System**.
 
 ## 4. Contas configuradas
@@ -87,4 +88,4 @@ flutter analyze
 flutter test
 ```
 
-Última execução: **12 testes aprovados** e `flutter analyze` sem erros nem warnings.
+Última execução: **13 testes aprovados** e `flutter analyze` sem erros nem warnings.

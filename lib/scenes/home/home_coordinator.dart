@@ -1,4 +1,5 @@
 import '../../app/app_navigator.dart';
+import '../support/ticket.dart';
 
 class HomeCoordinator {
   const HomeCoordinator();
@@ -9,6 +10,9 @@ class HomeCoordinator {
 
   void goToTransactions() =>
       navigatorKey.currentState?.pushNamed(AppRoutes.transactions);
+
+  void goToSupport({SupportDraft? draft}) =>
+      navigatorKey.currentState?.pushNamed(AppRoutes.support, arguments: draft);
 
   void goToLogin() => navigatorKey.currentState?.pushNamedAndRemoveUntil(
         AppRoutes.login,

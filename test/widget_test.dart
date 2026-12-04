@@ -20,6 +20,8 @@ import 'package:meu_transporte_app/scenes/support/server_support.dart';
 import 'package:meu_transporte_app/scenes/support/support_coordinator.dart';
 import 'package:meu_transporte_app/scenes/support/support_view.dart';
 import 'package:meu_transporte_app/scenes/support/support_view_model.dart';
+import 'package:meu_transporte_app/scenes/support/ticket.dart';
+import 'package:meu_transporte_app/scenes/support/ticket_store.dart';
 import 'package:meu_transporte_app/scenes/support_chat/server_support_chat.dart';
 import 'package:meu_transporte_app/scenes/support_chat/support_chat_coordinator.dart';
 import 'package:meu_transporte_app/scenes/support_chat/support_chat_view.dart';
@@ -204,7 +206,8 @@ void main() {
     expect(emailFromCpf('482.915.730-50'), 'brunna@gmail.com');
   });
 
-  test('HomeViewModel.recharge atualiza saldo e histórico ao concluir', () async {
+  test('HomeViewModel.recharge atualiza saldo e histórico ao concluir',
+      () async {
     final server = _FakeServerHome();
     final vm = HomeViewModel(
       server: server,
@@ -255,6 +258,8 @@ void main() {
     expect(find.text('Recarga concluída'), findsOneWidget);
     expect(find.text('Método'), findsOneWidget);
     expect(find.text('#100'), findsOneWidget);
+    await tester.ensureVisible(find.text('Fechar'));
+    await tester.pumpAndSettle();
     await tester.tap(find.text('Fechar'));
     await tester.pumpAndSettle();
 
@@ -271,7 +276,8 @@ void main() {
     await tester.pumpAndSettle();
   });
 
-  testWidgets('Recarga com cartão exige dados antes de concluir', (tester) async {
+  testWidgets('Recarga com cartão exige dados antes de concluir',
+      (tester) async {
     final server = _FakeServerHome();
     final vm = HomeViewModel(
       server: server,
@@ -319,6 +325,8 @@ void main() {
 
     expect(find.text('Recarga concluída'), findsOneWidget);
     expect(find.text('Método'), findsOneWidget);
+    await tester.ensureVisible(find.text('Fechar'));
+    await tester.pumpAndSettle();
     await tester.tap(find.text('Fechar'));
     await tester.pumpAndSettle();
 
@@ -350,9 +358,11 @@ void main() {
   });
 
   testWidgets('Suporte abre chamado e mostra protocolo', (tester) async {
+    final store = InMemoryTicketStore();
     final vm = SupportViewModel(
       server: const _FakeServerSupport(),
       coordinator: const SupportCoordinator(),
+      store: store,
     );
 
     await tester.pumpWidget(
@@ -381,6 +391,56 @@ void main() {
 
     expect(find.text('Protocolo: SUP-123456'), findsOneWidget);
     expect(find.text('Conversar com atendente'), findsOneWidget);
+    expect(find.text('Meus chamados'), findsOneWidget);
+    expect(vm.tickets.length, 1);
+    expect(vm.tickets.first.status, TicketStatus.open);
+    final saved = await store.load();
+    expect(saved.length, 1);
+    expect(saved.first.protocol, 'SUP-123456');
+  });
+
+  testWidgets('Chamado contextual pré-preenche assunto e recarga',
+      (tester) async {
+    final store = InMemoryTicketStore();
+    final vm = SupportViewModel(
+      server: const _FakeServerSupport(),
+      coordinator: const SupportCoordinator(),
+      store: store,
+      draft: const SupportDraft(
+        subject: 'Dúvida sobre recarga',
+        message: 'Tenho uma dúvida sobre a recarga #100.',
+        transactionId: '100',
+      ),
+    );
+
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: YellowTheme.light,
+        home: SupportView(viewModel: vm),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    expect(find.text('Chamado sobre a recarga #100'), findsOneWidget);
+    expect(find.text('Tenho uma dúvida sobre a recarga #100.'), findsOneWidget);
+    expect(vm.subject, 'Dúvida sobre recarga');
+
+    await tester.ensureVisible(find.text('Abrir chamado'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Abrir chamado'));
+    await tester.pumpAndSettle();
+
+    expect(vm.tickets.single.transactionId, '100');
+    expect(vm.tickets.single.status, TicketStatus.open);
+
+    await tester.ensureVisible(find.text('Resolver'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Resolver'));
+    await tester.pumpAndSettle();
+
+    expect(vm.tickets.single.status, TicketStatus.resolved);
+    final saved = await store.load();
+    expect(saved.single.status, TicketStatus.resolved);
   });
 
   testWidgets('Chat de suporte responde usando o protocolo', (tester) async {
@@ -473,7 +533,8 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(find.text(BrFormat.monthLabel(emptyMonth)));
     await tester.pumpAndSettle();
-    expect(find.text('Nenhuma movimentação com esses filtros.'), findsOneWidget);
+    expect(
+        find.text('Nenhuma movimentação com esses filtros.'), findsOneWidget);
 
     await tester.tap(find.text('Limpar filtros').first);
     await tester.pumpAndSettle();
@@ -499,8 +560,8 @@ void main() {
     expect(vm.validateNewPassword(''), 'Informe a nova senha.');
     expect(vm.validateNewPassword('12345'),
         'A senha deve ter ao menos 6 caracteres.');
-    expect(vm.validateConfirmation('123456', '654321'),
-        'As senhas não conferem.');
+    expect(
+        vm.validateConfirmation('123456', '654321'), 'As senhas não conferem.');
 
     expect(await vm.saveNewPassword(password: '123456'), isTrue);
     expect(server.savedPassword, '123456');

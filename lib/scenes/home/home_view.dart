@@ -140,6 +140,16 @@ class _HomeViewState extends State<HomeView> {
                     ),
                   ],
                 ),
+                const SizedBox(height: YellowSpacing.sm),
+                YellowButton(
+                  label: 'Preciso de ajuda com esta recarga',
+                  icon: Icons.support_agent_rounded,
+                  variant: YellowButtonVariant.ghost,
+                  onPressed: () {
+                    Navigator.of(context).pop();
+                    vm.openSupportForTransaction(result.transaction);
+                  },
+                ),
               ],
             ),
           ),
@@ -208,6 +218,16 @@ class _HomeViewState extends State<HomeView> {
                   ),
                 ),
               ],
+            ),
+            const SizedBox(height: YellowSpacing.sm),
+            YellowButton(
+              label: 'Preciso de ajuda com esta recarga',
+              icon: Icons.support_agent_rounded,
+              variant: YellowButtonVariant.ghost,
+              onPressed: () {
+                Navigator.of(context).pop();
+                vm.openSupportForTransaction(transaction);
+              },
             ),
           ],
         ),

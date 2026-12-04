@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
 import 'support_view_model.dart';
+import 'ticket.dart';
 
 class SupportView extends StatefulWidget {
   const SupportView({super.key, required this.viewModel});
@@ -13,14 +14,27 @@ class SupportView extends StatefulWidget {
 }
 
 class _SupportViewState extends State<SupportView> {
-  final _messageController = TextEditingController();
+  late final TextEditingController _messageController;
 
   SupportViewModel get vm => widget.viewModel;
 
   @override
+  void initState() {
+    super.initState();
+    _messageController = TextEditingController(text: vm.initialMessage);
+    vm.loadTickets();
+  }
+
+  @override
   void dispose() {
     _messageController.dispose();
+    vm.dispose();
     super.dispose();
+  }
+
+  Future<void> _submit() async {
+    await vm.submit(message: _messageController.text);
+    if (vm.lastTicket != null) _messageController.clear();
   }
 
   @override
@@ -72,6 +86,14 @@ class _SupportViewState extends State<SupportView> {
                   ],
                 ),
               ),
+              if (vm.transactionId != null) ...[
+                const SizedBox(height: YellowSpacing.md),
+                CategoryBadge(
+                  label: 'Chamado sobre a recarga #${vm.transactionId}',
+                  tone: BadgeTone.info,
+                  icon: Icons.link_rounded,
+                ),
+              ],
               const SizedBox(height: YellowSpacing.lg),
               const Text('Assunto', style: YellowTypography.bodyBold),
               const SizedBox(height: YellowSpacing.sm),
@@ -104,17 +126,15 @@ class _SupportViewState extends State<SupportView> {
                 label: 'Abrir chamado',
                 icon: Icons.send_rounded,
                 isLoading: vm.isSubmitting,
-                onPressed: () =>
-                    vm.submit(message: _messageController.text),
+                onPressed: _submit,
               ),
-              if (vm.protocol != null) ...[
+              if (vm.lastTicket != null) ...[
                 const SizedBox(height: YellowSpacing.md),
                 Container(
                   padding: const EdgeInsets.all(YellowSpacing.md),
                   decoration: BoxDecoration(
                     color: Theme.of(context).colorScheme.surface,
-                    borderRadius:
-                        BorderRadius.circular(YellowSpacing.radiusLg),
+                    borderRadius: BorderRadius.circular(YellowSpacing.radiusLg),
                     boxShadow: YellowShadows.xs,
                   ),
                   child: Column(
@@ -127,14 +147,14 @@ class _SupportViewState extends State<SupportView> {
                       ),
                       const SizedBox(height: YellowSpacing.sm),
                       Text(
-                        'Protocolo: ${vm.protocol}',
+                        'Protocolo: ${vm.lastTicket!.protocol}',
                         style: YellowTypography.bodyBold,
                       ),
                       const SizedBox(height: YellowSpacing.sm),
                       YellowButton(
                         label: 'Conversar com atendente',
                         icon: Icons.chat_rounded,
-                        onPressed: vm.openChat,
+                        onPressed: () => vm.openChat(vm.lastTicket!),
                       ),
                       const SizedBox(height: YellowSpacing.sm),
                       YellowButton(
@@ -144,12 +164,11 @@ class _SupportViewState extends State<SupportView> {
                         expanded: false,
                         onPressed: () async {
                           await Clipboard.setData(
-                            ClipboardData(text: vm.protocol ?? ''),
+                            ClipboardData(text: vm.lastTicket!.protocol),
                           );
                           if (!context.mounted) return;
                           ScaffoldMessenger.of(context).showSnackBar(
-                            const SnackBar(
-                                content: Text('Protocolo copiado.')),
+                            const SnackBar(content: Text('Protocolo copiado.')),
                           );
                         },
                       ),
@@ -158,6 +177,46 @@ class _SupportViewState extends State<SupportView> {
                 ),
               ],
               const SizedBox(height: YellowSpacing.xl),
+              Row(
+                children: [
+                  const Expanded(
+                    child:
+                        Text('Meus chamados', style: YellowTypography.title3),
+                  ),
+                  if (vm.tickets.isNotEmpty)
+                    CategoryBadge(
+                      label: '${vm.tickets.length}',
+                      tone: BadgeTone.neutral,
+                    ),
+                ],
+              ),
+              const SizedBox(height: YellowSpacing.sm),
+              if (vm.isLoadingTickets)
+                const Padding(
+                  padding: EdgeInsets.symmetric(vertical: YellowSpacing.md),
+                  child: Center(child: CircularProgressIndicator()),
+                )
+              else if (vm.tickets.isEmpty)
+                const Padding(
+                  padding: EdgeInsets.symmetric(vertical: YellowSpacing.sm),
+                  child: Text(
+                    'Você ainda não abriu nenhum chamado.',
+                    style: YellowTypography.caption,
+                  ),
+                )
+              else
+                for (final ticket in vm.tickets) ...[
+                  _TicketCard(
+                    ticket: ticket,
+                    dateText: vm.formatTicketDate(ticket),
+                    onChat: () => vm.openChat(ticket),
+                    onResolve: ticket.status == TicketStatus.resolved
+                        ? null
+                        : () => vm.resolve(ticket),
+                  ),
+                  const SizedBox(height: YellowSpacing.sm),
+                ],
+              const SizedBox(height: YellowSpacing.lg),
               const Text('Perguntas frequentes',
                   style: YellowTypography.title3),
               const SizedBox(height: YellowSpacing.sm),
@@ -166,15 +225,14 @@ class _SupportViewState extends State<SupportView> {
                   margin: const EdgeInsets.only(bottom: YellowSpacing.sm),
                   decoration: BoxDecoration(
                     color: Theme.of(context).colorScheme.surface,
-                    borderRadius:
-                        BorderRadius.circular(YellowSpacing.radiusLg),
+                    borderRadius: BorderRadius.circular(YellowSpacing.radiusLg),
                     boxShadow: YellowShadows.xs,
                   ),
                   child: Material(
                     color: Colors.transparent,
                     child: ExpansionTile(
-                      title: Text(item.question,
-                          style: YellowTypography.bodyBold),
+                      title:
+                          Text(item.question, style: YellowTypography.bodyBold),
                       iconColor: YellowColors.orange600,
                       children: [
                         Padding(
@@ -201,6 +259,97 @@ class _SupportViewState extends State<SupportView> {
             ],
           ),
         ),
+      ),
+    );
+  }
+}
+
+class _TicketCard extends StatelessWidget {
+  const _TicketCard({
+    required this.ticket,
+    required this.dateText,
+    required this.onChat,
+    this.onResolve,
+  });
+
+  final SupportTicket ticket;
+  final String dateText;
+  final VoidCallback onChat;
+  final VoidCallback? onResolve;
+
+  BadgeTone get _tone => switch (ticket.status) {
+        TicketStatus.open => BadgeTone.accent,
+        TicketStatus.analyzing => BadgeTone.info,
+        TicketStatus.resolved => BadgeTone.success,
+      };
+
+  IconData get _icon => switch (ticket.status) {
+        TicketStatus.open => Icons.schedule_rounded,
+        TicketStatus.analyzing => Icons.autorenew_rounded,
+        TicketStatus.resolved => Icons.check_circle_rounded,
+      };
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.all(YellowSpacing.md),
+      decoration: BoxDecoration(
+        color: Theme.of(context).colorScheme.surface,
+        borderRadius: BorderRadius.circular(YellowSpacing.radiusLg),
+        boxShadow: YellowShadows.xs,
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              Expanded(
+                child: Text(ticket.protocol, style: YellowTypography.bodyBold),
+              ),
+              CategoryBadge(
+                label: ticket.status.label,
+                tone: _tone,
+                icon: _icon,
+              ),
+            ],
+          ),
+          const SizedBox(height: YellowSpacing.xs),
+          Text(ticket.subject, style: YellowTypography.body),
+          const SizedBox(height: YellowSpacing.xxs),
+          Text(dateText, style: YellowTypography.caption),
+          if (ticket.transactionId != null) ...[
+            const SizedBox(height: YellowSpacing.xxs),
+            Text(
+              'Recarga #${ticket.transactionId}',
+              style: YellowTypography.caption.copyWith(
+                color: Theme.of(context).colorScheme.primary,
+                fontWeight: FontWeight.w600,
+              ),
+            ),
+          ],
+          const SizedBox(height: YellowSpacing.sm),
+          Row(
+            children: [
+              YellowButton(
+                label: 'Conversar',
+                icon: Icons.chat_rounded,
+                variant: YellowButtonVariant.ghost,
+                expanded: false,
+                onPressed: onChat,
+              ),
+              if (onResolve != null) ...[
+                const SizedBox(width: YellowSpacing.xs),
+                YellowButton(
+                  label: 'Resolver',
+                  icon: Icons.task_alt_rounded,
+                  variant: YellowButtonVariant.ghost,
+                  expanded: false,
+                  onPressed: onResolve,
+                ),
+              ],
+            ],
+          ),
+        ],
       ),
     );
   }

@@ -1,6 +1,7 @@
 import 'package:core/core.dart';
 import 'package:flutter/foundation.dart' hide Summary;
 
+import '../support/ticket.dart';
 import 'home_coordinator.dart';
 import 'server_home.dart';
 
@@ -41,8 +42,7 @@ class HomeViewModel extends ChangeNotifier {
   DateTime? get selectedMonth => _selectedMonth;
   bool get isRecharging => _isRecharging;
 
-  String get balanceText =>
-      BrFormat.currency(_summary?.balance.amount ?? 0);
+  String get balanceText => BrFormat.currency(_summary?.balance.amount ?? 0);
   String get greetingName {
     final name = _summary?.holderName.trim() ?? '';
     return name.isEmpty ? 'Estudante' : name.split(' ').first;
@@ -93,7 +93,8 @@ class HomeViewModel extends ChangeNotifier {
 
     if (summaryResult.isFailure) {
       _status = HomeStatus.error;
-      _errorMessage = summaryResult.errorOrNull?.message ?? 'Erro ao carregar saldo';
+      _errorMessage =
+          summaryResult.errorOrNull?.message ?? 'Erro ao carregar saldo';
       notifyListeners();
       return;
     }
@@ -156,4 +157,17 @@ class HomeViewModel extends ChangeNotifier {
   void onProfileTap() => _coordinator.goToProfile();
 
   void onStatementTap() => _coordinator.goToTransactions();
+
+  void openSupportForTransaction(Transaction transaction) {
+    final amount = BrFormat.currency(transaction.amount);
+    final date = BrFormat.dateTime(transaction.date);
+    _coordinator.goToSupport(
+      draft: SupportDraft(
+        subject: 'Dúvida sobre recarga',
+        message:
+            'Tenho uma dúvida sobre a recarga #${transaction.id} de $amount, realizada em $date. ',
+        transactionId: transaction.id,
+      ),
+    );
+  }
 }

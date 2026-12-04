@@ -7,6 +7,7 @@ import '../scenes/login/login_factory.dart';
 import '../scenes/profile/profile_factory.dart';
 import '../scenes/splash/splash_factory.dart';
 import '../scenes/support/support_factory.dart';
+import '../scenes/support/ticket.dart';
 import '../scenes/support_chat/support_chat_factory.dart';
 import '../scenes/transactions/transactions_factory.dart';
 import 'app_dependencies.dart';
@@ -68,7 +69,13 @@ class AppNavigator {
       case AppRoutes.showcase:
         return _tab(settings, DesignSystemShowcaseFactory.make(dependencies));
       case AppRoutes.support:
-        return _page(settings, SupportFactory.make(dependencies));
+        return _page(
+          settings,
+          SupportFactory.make(
+            dependencies,
+            draft: settings.arguments as SupportDraft?,
+          ),
+        );
       case AppRoutes.supportChat:
         final protocol = settings.arguments as String? ?? 'SUP-000000';
         return _page(

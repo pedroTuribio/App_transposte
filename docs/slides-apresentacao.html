@@ -1,0 +1,558 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<title>Meu Transporte — Apresentação</title>
+<style>
+  * { box-sizing: border-box; }
+  html, body { margin: 0; padding: 0; background: #071426; }
+  body {
+    font-family: "Segoe UI", Arial, sans-serif;
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
+  }
+  @page { size: 960px 540px; margin: 0; }
+  .slide {
+    position: relative;
+    width: 960px;
+    height: 540px;
+    overflow: hidden;
+    padding: 36px 46px 50px;
+    background: linear-gradient(135deg, #0b1b33 0%, #102647 58%, #0a1628 100%);
+    color: #fff;
+    page-break-after: always;
+    break-after: page;
+  }
+  .slide:last-child { page-break-after: auto; break-after: auto; }
+  .slide::before {
+    content: "";
+    position: absolute;
+    width: 420px;
+    height: 420px;
+    right: -170px;
+    top: -190px;
+    border-radius: 50%;
+    background: radial-gradient(circle, rgba(255, 210, 63, .28), rgba(255, 210, 63, 0) 68%);
+  }
+  .slide::after {
+    content: "";
+    position: absolute;
+    left: -120px;
+    bottom: -180px;
+    width: 360px;
+    height: 360px;
+    border-radius: 50%;
+    background: radial-gradient(circle, rgba(46, 134, 222, .22), rgba(46, 134, 222, 0) 70%);
+  }
+  .content { position: relative; z-index: 2; height: 100%; }
+  .bar { width: 56px; height: 5px; border-radius: 999px; background: #ffd23f; margin-bottom: 14px; }
+  .kicker {
+    margin: 0 0 8px;
+    color: #ffd23f;
+    font-size: 10.5px;
+    font-weight: 800;
+    letter-spacing: 2.2px;
+    text-transform: uppercase;
+  }
+  h1, h2, h3, p { margin-top: 0; }
+  h2 { margin-bottom: 8px; font-size: 34px; line-height: 1.08; letter-spacing: -.5px; }
+  .lead { margin: 0 0 18px; max-width: 840px; color: rgba(255, 255, 255, .76); font-size: 14px; line-height: 1.45; }
+  .footer {
+    position: absolute;
+    z-index: 3;
+    left: 46px;
+    right: 46px;
+    bottom: 16px;
+    display: flex;
+    justify-content: space-between;
+    gap: 20px;
+    color: rgba(255, 255, 255, .52);
+    font-size: 10px;
+    letter-spacing: .2px;
+  }
+  .hl { color: #ffd23f; }
+  .card {
+    border: 1px solid rgba(255, 255, 255, .13);
+    border-radius: 16px;
+    background: rgba(255, 255, 255, .065);
+    padding: 14px 16px;
+  }
+  .card.yellow { background: rgba(255, 210, 63, .11); border-color: rgba(255, 210, 63, .32); }
+  .card.blue { background: rgba(46, 134, 222, .12); border-color: rgba(46, 134, 222, .34); }
+  .card h3 { margin: 0 0 6px; font-size: 15.5px; line-height: 1.2; }
+  .card p { margin: 0; color: rgba(255, 255, 255, .72); font-size: 12px; line-height: 1.4; }
+  .small { color: rgba(255, 255, 255, .58); font-size: 9.5px; line-height: 1.35; }
+
+  /* Slide 1 — capa */
+  .cover-slide { background: #0d1e38; }
+  .cover-slide::before, .cover-slide::after { display: none; }
+  .cover { display: grid; grid-template-columns: 1.08fr .92fr; gap: 38px; align-items: center; height: calc(100% - 8px); }
+  .cover h1 { margin: 0 0 14px; font-size: 60px; line-height: 1.05; letter-spacing: -1.6px; }
+  .cover h1 span { color: #ffd23f; }
+  .cover-sub { max-width: 490px; color: rgba(255, 255, 255, .76); font-size: 15.5px; line-height: 1.48; }
+  .simple-box { padding: 24px; border: 1px solid rgba(255, 255, 255, .14); border-radius: 18px; background: rgba(255, 255, 255, .055); }
+  .simple-label { margin: 0 0 14px; color: #ffd23f; font-size: 11px; font-weight: 700; }
+  .simple-item { display: flex; gap: 12px; align-items: flex-start; padding: 12px 0; border-top: 1px solid rgba(255, 255, 255, .1); }
+  .simple-item:first-of-type { padding-top: 0; border-top: 0; }
+  .simple-item:last-child { padding-bottom: 0; }
+  .simple-num { flex: 0 0 26px; width: 26px; height: 26px; display: grid; place-items: center; border-radius: 8px; background: rgba(255, 210, 63, .16); color: #ffd23f; font-size: 11px; font-weight: 900; }
+  .simple-item b { display: block; margin-bottom: 2px; font-size: 13.5px; }
+  .simple-item small { display: block; color: rgba(255, 255, 255, .64); font-size: 11px; line-height: 1.35; }
+  .presenter { margin-top: 28px; color: rgba(255, 255, 255, .55); font-size: 11px; }
+  .presenter strong { display: block; margin-top: 5px; color: #fff; font-size: 15px; }
+
+  /* Slide 2 — problema e solução */
+  .pillars { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; }
+  .pillar { min-height: 170px; padding: 18px; }
+  .symbol { width: 34px; height: 34px; display: grid; place-items: center; margin-bottom: 13px; border-radius: 10px; background: rgba(255, 210, 63, .16); color: #ffd23f; font-size: 17px; font-weight: 900; }
+  .pillar h3 { font-size: 17px; }
+  .callout { margin-top: 15px; padding: 14px 18px; border: 1px solid rgba(255, 210, 63, .3); border-radius: 14px; background: rgba(255, 210, 63, .1); }
+  .callout p { margin: 0; color: rgba(255, 255, 255, .88); font-size: 13px; line-height: 1.45; }
+  .callout strong { color: #ffd23f; }
+
+  /* Slide 3 — funcionalidades */
+  .feature-layout { display: grid; grid-template-columns: 1fr 306px; gap: 22px; align-items: start; }
+  .feature-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; }
+  .feature { min-height: 94px; padding: 11px 13px; }
+  .feature .num { color: #ffd23f; font-size: 9px; font-weight: 900; letter-spacing: 1.2px; }
+  .feature h3 { margin: 4px 0 4px; font-size: 14px; }
+  .feature p { font-size: 10.2px; line-height: 1.33; }
+  .phone-single { display: flex; justify-content: center; }
+  .phone-single .phone-sm { width: 168px; }
+  .phone-single .phone-sm img { height: 300px; }
+  .phone-sm {
+    width: 138px;
+    padding: 6px;
+    border-radius: 23px;
+    background: #050b14;
+    border: 1px solid rgba(255, 255, 255, .18);
+    box-shadow: 0 20px 46px rgba(0, 0, 0, .35);
+  }
+  .phone-sm img { display: block; width: 100%; height: 266px; object-fit: cover; object-position: top; border-radius: 18px; }
+  .phone-caption { margin-top: 7px; text-align: center; color: rgba(255, 255, 255, .55); font-size: 8.5px; }
+  .feature-note { margin-top: 12px; color: rgba(255, 255, 255, .62); font-size: 10.5px; line-height: 1.4; }
+  .feature-note b { color: #ffd23f; }
+
+  /* Slide 4 — MVVM */
+  .mvvm-flow { display: grid; grid-template-columns: 1fr 25px 1fr 25px 1fr 25px 1fr; gap: 0; align-items: stretch; }
+  .layer { min-height: 125px; padding: 13px 12px; border: 1px solid rgba(255, 255, 255, .13); border-radius: 15px; background: rgba(255, 255, 255, .065); }
+  .layer.view { background: rgba(255, 255, 255, .075); }
+  .layer.vm { background: rgba(46, 134, 222, .13); border-color: rgba(46, 134, 222, .34); }
+  .layer.server { background: rgba(255, 210, 63, .1); border-color: rgba(255, 210, 63, .3); }
+  .layer .tag { display: inline-block; margin-bottom: 7px; color: #ffd23f; font-size: 8px; font-weight: 800; letter-spacing: 1.1px; text-transform: uppercase; }
+  .layer h3 { margin: 0 0 5px; font-size: 16px; }
+  .layer p { margin: 0; color: rgba(255, 255, 255, .7); font-size: 10.3px; line-height: 1.35; }
+  .layer .folder { display: block; margin-top: 7px; color: rgba(255, 255, 255, .44); font-family: "Courier New", monospace; font-size: 7.8px; }
+  .arrow { display: grid; place-items: center; color: #ffd23f; font-size: 16px; font-weight: 900; }
+  .mvvm-support { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 10px; }
+  .mvvm-support .card { min-height: 76px; padding: 11px 14px; }
+  .mvvm-support h3 { font-size: 13.5px; }
+  .mvvm-support p { font-size: 10px; }
+  .flowbar { display: flex; align-items: center; justify-content: space-between; gap: 5px; margin-top: 10px; padding: 9px 12px; border: 1px solid rgba(255, 255, 255, .11); border-radius: 12px; background: rgba(255, 255, 255, .055); color: rgba(255, 255, 255, .72); font-size: 9.5px; }
+  .flowbar b { color: #ffd23f; }
+
+  /* Slide 5 — MockServer e API */
+  .api-steps { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin-bottom: 11px; }
+  .api-step { padding: 10px 12px; border: 1px solid rgba(255, 255, 255, .13); border-radius: 13px; background: rgba(255, 255, 255, .065); }
+  .api-step.highlight { background: rgba(255, 210, 63, .11); border-color: rgba(255, 210, 63, .32); }
+  .api-step-head { display: flex; align-items: center; gap: 7px; margin-bottom: 5px; }
+  .api-step-num { flex: 0 0 18px; width: 18px; height: 18px; display: grid; place-items: center; border-radius: 6px; background: rgba(255, 210, 63, .16); color: #ffd23f; font-size: 9px; font-weight: 900; }
+  .api-step b { font-size: 12px; }
+  .api-step-role { color: rgba(255, 255, 255, .5); font-size: 8px; }
+  .api-step p { margin: 0; color: rgba(255, 255, 255, .68); font-size: 8.2px; line-height: 1.35; }
+  .section-label { margin: 0 0 6px; color: #ffd23f; font-size: 8px; font-weight: 800; letter-spacing: 1.2px; text-transform: uppercase; }
+  .api-layout { display: grid; grid-template-columns: 1.2fr .8fr; gap: 12px; align-items: start; }
+  .endpoint-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+  .endpoint { min-height: 76px; padding: 9px 10px; }
+  .endpoint-top { display: flex; align-items: center; gap: 6px; margin-bottom: 4px; }
+  .method { padding: 3px 5px; border-radius: 5px; background: rgba(255, 210, 63, .16); color: #ffd23f; font-family: "Courier New", monospace; font-size: 7.5px; font-weight: 900; }
+  .endpoint b { font-size: 10px; }
+  .route-name { margin-left: auto; color: rgba(255, 255, 255, .55); font-size: 7.5px; font-weight: 600; }
+  .endpoint p { font-size: 8.7px; line-height: 1.32; }
+  .api-side { display: grid; gap: 9px; }
+  .api-side .card { min-height: 76px; padding: 10px 12px; }
+  .api-side h3 { font-size: 12.5px; margin-bottom: 4px; }
+  .api-side p { font-size: 9px; line-height: 1.35; }
+  .api-side .pill-row { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 5px; }
+  .api-side .pill { padding: 3px 6px; border-radius: 999px; background: rgba(255, 255, 255, .08); color: rgba(255, 255, 255, .74); font-size: 7.5px; font-weight: 600; }
+
+  /* Slide 6 — conclusão */
+  .outcomes { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+  .outcome { min-height: 104px; padding: 14px 16px; }
+  .outcome .symbol { width: 28px; height: 28px; margin-bottom: 9px; font-size: 14px; }
+  .outcome h3 { font-size: 15px; }
+  .outcome p { font-size: 11px; line-height: 1.38; }
+  .final-line { margin-top: 13px; padding: 14px 18px; border: 1px solid rgba(255, 210, 63, .3); border-radius: 14px; background: rgba(255, 210, 63, .1); color: rgba(255, 255, 255, .9); font-size: 14px; }
+  .final-line b { color: #ffd23f; }
+
+  /* Modo apresentação (somente na tela; o PDF continua com 1 slide por página) */
+  @media screen {
+    html, body { width: 100%; height: 100%; overflow: hidden; }
+    body { display: flex; align-items: center; justify-content: center; }
+    .slide { display: none; flex: 0 0 auto; border-radius: 8px; box-shadow: 0 30px 90px rgba(0, 0, 0, .55); }
+    .slide.active { display: block; }
+    .deck-ui {
+      position: fixed;
+      left: 50%;
+      bottom: 14px;
+      transform: translateX(-50%);
+      z-index: 50;
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      padding: 7px 10px;
+      border-radius: 999px;
+      border: 1px solid rgba(255, 255, 255, .16);
+      background: rgba(8, 18, 33, .82);
+      backdrop-filter: blur(8px);
+      color: #fff;
+      font: 600 12px "Segoe UI", Arial, sans-serif;
+    }
+    .deck-ui button {
+      width: 30px;
+      height: 30px;
+      border-radius: 50%;
+      border: 1px solid rgba(255, 255, 255, .2);
+      background: rgba(255, 255, 255, .08);
+      color: #ffd23f;
+      font-size: 15px;
+      line-height: 1;
+      cursor: pointer;
+    }
+    .deck-ui button:hover { background: rgba(255, 210, 63, .18); }
+    .deck-ui #counter { min-width: 46px; text-align: center; letter-spacing: .5px; }
+  }
+  @media print {
+    .deck-ui { display: none !important; }
+    .slide { display: block !important; transform: none !important; }
+  }
+</style>
+</head>
+<body>
+
+<!-- 1. APRESENTAÇÃO -->
+<div class="slide cover-slide">
+  <div class="content">
+    <div class="cover">
+      <div>
+        <div class="bar"></div>
+        <p class="kicker">Soluções Dispositivos Móveis II</p>
+        <h1>Meu <span>Transporte</span></h1>
+        <p class="cover-sub">Um aplicativo para o aluno ver o saldo do cartão de estudante, acompanhar recargas e passagens, recarregar e pedir ajuda.</p>
+        <div class="presenter">
+          Aluno
+          <strong>Pedro Henrique Carvalho Turibio</strong>
+        </div>
+      </div>
+      <div>
+        <div class="simple-box">
+          <p class="simple-label">O que o app faz</p>
+          <div class="simple-item">
+            <div class="simple-num">1</div>
+            <div><b>Consultar</b><small>Ver saldo, cartão e histórico</small></div>
+          </div>
+          <div class="simple-item">
+            <div class="simple-num">2</div>
+            <div><b>Recarregar</b><small>Pagar com Pix ou cartão e ver o comprovante</small></div>
+          </div>
+          <div class="simple-item">
+            <div class="simple-num">3</div>
+            <div><b>Resolver</b><small>Tirar dúvidas, abrir chamado e falar no chat</small></div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+  <div class="footer"><span>Disciplina: Soluções Dispositivos Móveis II</span><span>1 / 6</span></div>
+</div>
+
+<!-- 2. PROBLEMA E SOLUÇÃO -->
+<div class="slide">
+  <div class="content">
+    <div class="bar"></div>
+    <p class="kicker">Problema e solução</p>
+    <h2>O cartão na mão, sem depender do guichê</h2>
+    <p class="lead">Hoje, para ver o saldo, conferir uma recarga ou pedir ajuda, o aluno precisa se deslocar ou usar vários canais diferentes.</p>
+    <div class="pillars">
+      <div class="card pillar">
+        <div class="symbol">?</div>
+        <h3>O problema</h3>
+        <p>Saldo incerto, recarga sem confirmação e atendimento só presencial.</p>
+      </div>
+      <div class="card blue pillar">
+        <div class="symbol">→</div>
+        <h3>A solução</h3>
+        <p>O aluno vê o cartão, acompanha o histórico, recarrega e pede ajuda pelo celular.</p>
+      </div>
+      <div class="card yellow pillar">
+        <div class="symbol">✓</div>
+        <h3>O resultado</h3>
+        <p>Mais autonomia, informação clara e menos deslocamento no dia a dia.</p>
+      </div>
+    </div>
+    <div class="callout">
+      <p><strong>Proposta:</strong> juntar as principais tarefas do cartão estudantil em um único app, com linguagem simples e navegação direta.</p>
+    </div>
+  </div>
+  <div class="footer"><span>Meu Transporte · problema e proposta</span><span>2 / 6</span></div>
+</div>
+
+<!-- 3. FUNCIONALIDADES -->
+<div class="slide">
+  <div class="content">
+    <div class="bar"></div>
+    <p class="kicker">Funcionalidades implementadas</p>
+    <h2>O que o app já permite fazer</h2>
+    <div class="feature-layout">
+      <div>
+        <div class="feature-grid">
+          <div class="card feature">
+            <div class="num">01</div>
+            <h3>Login com CPF</h3>
+            <p>Entrar com CPF e senha; o app guarda a sessão.</p>
+          </div>
+          <div class="card feature">
+            <div class="num">02</div>
+            <h3>Saldo e cartão</h3>
+            <p>Ver saldo, status, número do cartão, total gasto e última recarga.</p>
+          </div>
+          <div class="card feature">
+            <div class="num">03</div>
+            <h3>Histórico completo</h3>
+            <p>Ver recargas e passagens, com filtro por tipo e período.</p>
+          </div>
+          <div class="card feature">
+            <div class="num">04</div>
+            <h3>Recarga e comprovante</h3>
+            <p>Recarregar com Pix/QR Code, crédito ou débito e ver o comprovante.</p>
+          </div>
+          <div class="card feature">
+            <div class="num">05</div>
+            <h3>Atendimento</h3>
+            <p>Tirar dúvidas na FAQ, abrir chamado com protocolo e usar o chat.</p>
+          </div>
+          <div class="card feature">
+            <div class="num">06</div>
+            <h3>Perfil e segurança</h3>
+            <p>Ver dados do aluno, mudar o tema claro/escuro e criar nova senha.</p>
+          </div>
+        </div>
+        <p class="feature-note"><b>UI/UX:</b> o app mostra carregando, erro com nova tentativa, tela vazia explicada e confirmação das ações.</p>
+      </div>
+      <div>
+        <div class="phone-single">
+          <div class="phone-sm"><img src="screenshots/02-home.png" alt="Tela inicial do Meu Transporte"></div>
+        </div>
+        <div class="phone-caption">Saldo e cartão</div>
+      </div>
+    </div>
+  </div>
+  <div class="footer"><span>Meu Transporte · funcionalidades</span><span>3 / 6</span></div>
+</div>
+
+<!-- 4. ARQUITETURA MVVM -->
+<div class="slide">
+  <div class="content">
+    <div class="bar"></div>
+    <p class="kicker">Arquitetura MVVM</p>
+    <h2>Cada parte do app tem uma função</h2>
+    <p class="lead">Cada tela separa o visual, o estado e os dados. Assim o código fica mais organizado e fácil de manter.</p>
+
+    <div class="mvvm-flow">
+      <div class="layer view">
+        <span class="tag">View</span>
+        <h3>Telas</h3>
+        <p>É a parte visual do aplicativo. São as telas, botões, textos e tudo aquilo que o usuário consegue ver e tocar.</p>
+        <span class="folder">lib/scenes/*/*_view.dart</span>
+      </div>
+      <div class="arrow">→</div>
+      <div class="layer vm">
+        <span class="tag">ViewModel</span>
+        <h3>Estado</h3>
+        <p>É o cérebro da tela. Recebe as ações do usuário, verifica o que precisa ser feito e avisa a tela o que deve mostrar.</p>
+        <span class="folder">*_view_model.dart</span>
+      </div>
+      <div class="arrow">→</div>
+      <div class="layer server">
+        <span class="tag">Gateway</span>
+        <h3>Dados</h3>
+        <p>É a ponte entre o aplicativo e os dados. Busca e envia informações, como saldo, histórico e recargas.</p>
+        <span class="folder">server_*.dart</span>
+      </div>
+      <div class="arrow">→</div>
+      <div class="layer">
+        <span class="tag">Infra</span>
+        <h3>API / Storage</h3>
+        <p>É a parte técnica que faz a comunicação com o servidor, envia requisições e armazena informações.</p>
+        <span class="folder">packages/core</span>
+      </div>
+    </div>
+
+    <div class="mvvm-support">
+      <div class="card">
+        <h3>Coordinator</h3>
+        <p>É responsável por organizar a navegação entre as telas e abas do aplicativo.</p>
+      </div>
+      <div class="card yellow">
+        <h3>Model e padrões</h3>
+        <p>São os modelos que organizam os dados do aplicativo, como usuário, saldo e transações, além dos resultados de sucesso ou erro.</p>
+      </div>
+    </div>
+
+    <div class="flowbar">
+      <span>Toque</span><b>→</b><span>View</span><b>→</b><span>ViewModel</span><b>→</b><span>Gateway</span><b>→</b><span>MockServer</span><b>→</b><span>Result</span><b>→</b><span>View atualizada</span>
+    </div>
+  </div>
+  <div class="footer"><span>MVVM por cena · injeção de dependências por factory</span><span>4 / 6</span></div>
+</div>
+
+<!-- 5. MOCKSERVER E API -->
+<div class="slide">
+  <div class="content">
+    <div class="bar"></div>
+    <p class="kicker">MockServer e API</p>
+    <h2>O app conversa de verdade com um servidor</h2>
+
+    <div class="api-steps">
+      <div class="api-step">
+        <div class="api-step-head"><span class="api-step-num">1</span><b>App Flutter</b><span class="api-step-role">Aplicativo</span></div>
+        <p>É o aplicativo que o aluno utiliza. Ele envia solicitações para o servidor quando o usuário faz login, consulta o saldo ou realiza uma recarga.</p>
+      </div>
+      <div class="api-step highlight">
+        <div class="api-step-head"><span class="api-step-num">2</span><b>MockServer</b><span class="api-step-role">Servidor</span></div>
+        <p>O MockServer é o back-end que eu desenvolvi com Node e Express, ele recebe as requisições, processa e devolve as respostas, simulando uma API real.</p>
+      </div>
+      <div class="api-step">
+        <div class="api-step-head"><span class="api-step-num">3</span><b>Dados em memória</b><span class="api-step-role">Testes</span></div>
+        <p>São os dados utilizados para os testes, como usuários, saldo e histórico. Eles ficam armazenados na memória do servidor.</p>
+      </div>
+    </div>
+
+    <div class="api-layout">
+      <div>
+        <p class="section-label">Principais rotas da API</p>
+        <div class="endpoint-grid">
+          <div class="card endpoint">
+            <div class="endpoint-top"><span class="method">POST</span><b>/auth/login</b><span class="route-name">Login</span></div>
+            <p>Recebe o CPF e a senha do aluno, verifica os dados e devolve um token de autenticação.</p>
+          </div>
+          <div class="card endpoint">
+            <div class="endpoint-top"><span class="method">GET</span><b>/summary</b><span class="route-name">Resumo</span></div>
+            <p>Retorna o saldo, o número do cartão e o total gasto pelo aluno.</p>
+          </div>
+          <div class="card endpoint">
+            <div class="endpoint-top"><span class="method">GET</span><b>/transactions</b><span class="route-name">Histórico</span></div>
+            <p>Retorna a lista de recargas e passagens realizadas pelo aluno.</p>
+          </div>
+          <div class="card endpoint">
+            <div class="endpoint-top"><span class="method">POST</span><b>/recharge</b><span class="route-name">Recarga</span></div>
+            <p>Recebe o valor e a forma de pagamento, atualiza o saldo e gera o comprovante.</p>
+          </div>
+          <div class="card endpoint">
+            <div class="endpoint-top"><span class="method">POST</span><b>/auth/set-password</b><span class="route-name">Alterar senha</span></div>
+            <p>Permite trocar a senha do aluno que está logado.</p>
+          </div>
+          <div class="card endpoint">
+            <div class="endpoint-top"><span class="method">POST</span><b>/auth/logout</b><span class="route-name">Sair</span></div>
+            <p>Encerra a sessão do aluno no servidor.</p>
+          </div>
+        </div>
+      </div>
+
+      <div class="api-side">
+        <div class="card">
+          <h3>Autenticação</h3>
+          <p>O login gera um token chamado <b>Bearer Token</b>. Esse token fica salvo na sessão e é enviado nas rotas protegidas para identificar o aluno.</p>
+        </div>
+        <div class="card yellow">
+          <h3>Tratamento no app</h3>
+          <p>Quando o servidor responde, o aplicativo identifica se a operação deu certo ou apresentou erro. Também mostra carregamento, permite tentar novamente e retorna para o login quando a sessão não é mais válida (erro 401).</p>
+        </div>
+        <div class="card">
+          <h3>Dados de teste</h3>
+          <p>Os usuários, saldos e históricos ficam armazenados na memória. Quando o servidor reinicia, os dados voltam ao estado inicial.</p>
+        </div>
+      </div>
+    </div>
+  </div>
+  <div class="footer"><span>MockServer local · endpoints reais do projeto</span><span>5 / 6</span></div>
+</div>
+
+<!-- 6. CONCLUSÃO -->
+<div class="slide">
+  <div class="content">
+    <div class="bar"></div>
+    <p class="kicker">Conclusão</p>
+    <h2>Um app simples, organizado e útil</h2>
+    <p class="lead">O projeto junta consulta, recarga, histórico e ajuda em um só lugar para o estudante.</p>
+
+    <div class="outcomes">
+      <div class="card outcome">
+        <div class="symbol">✓</div>
+        <h3>Objetivo alcançado</h3>
+        <p>O aluno resolve as principais tarefas do cartão pelo celular.</p>
+      </div>
+      <div class="card blue outcome">
+        <div class="symbol">↑</div>
+        <h3>Benefícios</h3>
+        <p>Mais autonomia, informação clara e menos deslocamento.</p>
+      </div>
+      <div class="card yellow outcome">
+        <div class="symbol">◆</div>
+        <h3>Critérios atendidos</h3>
+        <p>MVVM, padrões de código, Design System, funcionalidade e UI/UX.</p>
+      </div>
+      <div class="card outcome">
+        <div class="symbol">⌘</div>
+        <h3>Projeto funcional</h3>
+        <p>App e MockServer no GitHub, com 12 testes automatizados.</p>
+      </div>
+    </div>
+
+    <div class="final-line"><b>Meu Transporte:</b> o cartão estudantil na palma da mão, com informação, recarga e ajuda no mesmo lugar.</div>
+  </div>
+  <div class="footer"><span>Soluções Dispositivos Móveis II · Pedro Henrique Carvalho Turibio</span><span>6 / 6</span></div>
+</div>
+
+<div class="deck-ui" aria-hidden="true">
+  <button id="prev" aria-label="Slide anterior">‹</button>
+  <span id="counter">1 / 6</span>
+  <button id="next" aria-label="Próximo slide">›</button>
+</div>
+
+<script>
+(function () {
+  var slides = Array.prototype.slice.call(document.querySelectorAll('.slide'));
+  var counter = document.getElementById('counter');
+  var current = 0;
+
+  function fit() {
+    var s = slides[current];
+    if (!s) return;
+    var scale = Math.min(1, (window.innerWidth - 48) / 960, (window.innerHeight - 90) / 540);
+    s.style.transform = 'scale(' + scale + ')';
+  }
+
+  function show(i) {
+    current = Math.max(0, Math.min(slides.length - 1, i));
+    slides.forEach(function (s, n) { s.classList.toggle('active', n === current); });
+    counter.textContent = (current + 1) + ' / ' + slides.length;
+    fit();
+  }
+
+  document.getElementById('prev').addEventListener('click', function () { show(current - 1); });
+  document.getElementById('next').addEventListener('click', function () { show(current + 1); });
+  document.addEventListener('keydown', function (e) {
+    if (e.key === 'ArrowRight' || e.key === 'PageDown' || e.key === ' ') { e.preventDefault(); show(current + 1); }
+    if (e.key === 'ArrowLeft' || e.key === 'PageUp') { e.preventDefault(); show(current - 1); }
+    if (e.key === 'Home') { show(0); }
+    if (e.key === 'End') { show(slides.length - 1); }
+  });
+  window.addEventListener('resize', fit);
+
+  show(0);
+})();
+</script>
+
+</body>
+</html>
