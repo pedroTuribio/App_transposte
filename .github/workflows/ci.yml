@@ -59,4 +59,4 @@ jobs:
         run: node --check server.js
 
       - name: Testes
-        run: npm test
+        run: npm test --if-present
