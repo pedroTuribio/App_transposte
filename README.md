@@ -1,3 +1,8 @@
+![CI Status](https://github.com/pedroTuribio/App_transposte/actions/workflows/ci.yml/badge.svg)
+![Flutter](https://img.shields.io/badge/Flutter-02569B?logo=flutter&logoColor=white)
+![Dart](https://img.shields.io/badge/Dart-0175C2?logo=dart&logoColor=white)
+![Node.js](https://img.shields.io/badge/Node.js-20-339933?logo=node.js&logoColor=white)
+
 # Meu Transporte
 
 Aplicativo Flutter para consulta de saldo e movimentações do Cartão de Transporte Público Estudantil, com recarga simulada e suporte. O backend local em Node.js funciona como **MockServer** para testes.
@@ -32,10 +37,10 @@ A aba **Design System** (*showcase*) fica na navegação inferior e apresenta to
 ## 3. Funcionalidades
 
 - **Login:** CPF mapeado internamente para e-mail, com token Bearer.
-- **Home:** saldo, cartão, total gasto, última recarga e histórico; recargas clicáveis abrem detalhe com valor, método, data e ID, além do atalho para o extrato.
-- **Extrato:** tela `/transactions` com filtros por tipo e período, agrupamento por mês, totais de entradas/saídas, estado vazio e detalhe das recargas.
-- **Recarga:** Pix com QR Code simulado ou crédito/débito com máscara e bandeira; conclusão gera comprovante com ID copiável.
-- **Perfil:** dados do aluno, tema persistido, **Criar nova senha** (`POST /auth/set-password`) e atalho **Ajuda e suporte**.
+- **Home:** saldo, cartão, total gasto, última recarga e histórico; **Planejador de saldo** com estimativa de passagens/dias e **alerta de saldo baixo** com recarga sugerida; recargas clicáveis abrem detalhe com valor, método, data e ID, além do atalho para o extrato. Carregamento com **skeleton**, estado **offline** com “Tentar novamente” e feedback de atualização/recarga.
+- **Extrato:** tela `/transactions` com filtros por tipo e período, agrupamento por mês, totais de entradas/saídas, estado vazio, detalhe das recargas e **exportação em CSV**.
+- **Recarga:** Pix com QR Code simulado ou crédito/débito com máscara e bandeira; conclusão gera comprovante com ID copiável e **compartilhamento**.
+- **Perfil:** dados do aluno, tema persistido, **fonte ampliada**, **alto contraste**, **Criar nova senha** (`POST /auth/set-password`) e atalho **Ajuda e suporte**.
 - **Suporte:** FAQ, assuntos, abertura de chamado com protocolo, **Meus chamados** persistidos (Aberto → Em análise → Resolvido) e botão **Conversar com atendente** (`/support/chat`) para chat simulado com a atendente Marina. O comprovante e o detalhe de uma recarga têm o atalho **Preciso de ajuda com esta recarga**, que abre o chamado com assunto, mensagem e ID já preenchidos.
 - **Showcase:** vitrine do Design System na aba **Design System**.
 
@@ -53,15 +58,24 @@ O aplicativo realiza login por **CPF**:
 
 ## 5. Como executar
 
-### MockServer local (Node.js — porta padrão `8080`)
+### MockServer local (Node.js + SQLite — porta padrão `8080`)
 
 Instale as dependências uma vez dentro de `server` (`node_modules` não é versionado).
 
 ```bash
 cd server
 npm install
-node server.js
+cp .env.example .env   # opcional: ajuste JWT_SECRET e PORT
+npm start
 ```
+
+- **Documentação interativa (Swagger):** `http://localhost:8080/docs`
+- **Banco SQLite:** `server/data/meu-transporte.db` (criado e populado no primeiro start).
+- **Autenticação:** JWT curto (padrão `15m`) + **refresh token rotativo**
+  (`/auth/refresh`), com revogação de sessão (`/auth/logout`).
+- **Segurança:** Helmet, CORS, rate limit, validação com Zod e refresh token
+  salvo apenas como hash SHA-256.
+- **Camadas:** `src/routes` → `src/services` → `src/repositories` → `src/db`.
 
 ### Aplicativo Flutter
 
@@ -79,13 +93,95 @@ flutter run -d chrome
 > **Emulador Android:** aponte o endereço do host com:
 > `flutter run --dart-define=API_BASE_URL=http://10.0.2.2:8080`
 
-O MockServer mantém os dados em memória; ao reiniciar o processo, saldo e histórico voltam ao estado inicial.
+Os tokens da sessão (access e refresh) ficam no **armazenamento seguro** do
+dispositivo (`flutter_secure_storage`), com migração automática de sessões
+antigas. O app renova o access token automaticamente ao receber `401`. No
+Chrome, use `localhost` (contexto seguro); no Linux, o plugin usa `libsecret`.
 
-## 6. Validação
+Os dados agora ficam no SQLite e **persistem** entre reinícios do MockServer. Para resetar, apague `server/data/meu-transporte.db`.
+
+## 6. Desenvolvimento profissional
+
+A fundação padroniza execução local, pré-commit e CI (GitHub Actions).
+
+### Comandos rápidos com `just`
+
+```bash
+just setup     # dependências do app + MockServer
+just server    # MockServer em modo watch
+just app       # app Flutter
+just test      # testes do app e da API
+just lint      # flutter analyze + ESLint
+just format    # Dart formatter + Prettier
+just check     # roda exatamente o que o CI roda
+just up        # API em container (Docker Compose)
+just down      # derruba os containers
+just logs      # logs da API
+```
+
+> `just`, Docker e mise/asdf são opcionais; sem eles, use os comandos diretos abaixo.
+
+### Sem `just`
+
+```bash
+# MockServer
+cd server
+npm ci
+npm run dev        # modo watch
+npm run lint
+npm test
+
+# App
+flutter pub get
+flutter analyze
+flutter test
+dart format --output=none --set-exit-if-changed lib test packages/core/lib
+```
+
+### Docker
+
+```bash
+docker compose up --build   # API em http://localhost:8080
+docker compose down
+```
+
+### Hook de pré-commit
+
+```bash
+git config core.hooksPath .githooks
+chmod +x .githooks/pre-commit
+```
+
+### Padrões e versões
+
+- **CI:** `.github/workflows/ci.yml` com jobs separados para Flutter e MockServer,
+  cobertura mínima de 75% (`tool/check_coverage.dart`) e upload do `lcov.info`.
+- **Versões fixas:** Node 22 LTS e Flutter 3.50.1 em `.tool-versions` (mise/asdf).
+- **Editor:** `.editorconfig`, `.vscode/settings.json`, `launch.json` e `tasks.json`.
+- **Segurança do app:** access token, refresh token, e-mail e CPF no
+  `flutter_secure_storage` (Keychain/Keystore/WebCrypto); preferências visuais
+  seguem no `shared_preferences`.
+- **Renovação de sessão:** `ApiClient` detecta `401`, renova uma única vez por
+  vez, repete a requisição e persiste o par rotacionado.
+- **UX de rede:** skeleton na Home, distinção entre erro genérico e sem
+  conexão, aviso de dados anteriores ao falhar uma atualização e confirmação
+  visual de atualização/recarga.
+- **Decisões registradas:**
+  - `docs/adr/0001-fundacao-profissional.md`
+  - `docs/adr/0002-backend-persistente-e-seguro.md`
+  - `docs/adr/0003-armazenamento-seguro-de-sessao.md`
+  - `docs/adr/0004-refresh-token-rotativo.md`
+
+## 7. Validação
 
 ```bash
 flutter analyze
-flutter test
+flutter test --coverage
+dart run tool/check_coverage.dart coverage/lcov.info 75
+cd server && npm test
 ```
 
-Última execução: **13 testes aprovados** e `flutter analyze` sem erros nem warnings.
+Última execução: **26 testes do app** (16 de widget/unitários, 4 de integração,
+3 de armazenamento seguro e 3 de UX) e **11 testes da API**, com **82,2% de
+cobertura de linhas** (mínimo de 75% no CI) e `flutter analyze` sem erros nem
+warnings.
