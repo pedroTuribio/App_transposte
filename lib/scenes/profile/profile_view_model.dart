@@ -12,7 +12,9 @@ class ProfileViewModel extends ChangeNotifier {
     required ProfileCoordinator coordinator,
   })  : _server = server,
         _coordinator = coordinator,
-        _isDark = server.isDarkTheme;
+        _isDark = server.isDarkTheme,
+        _isLargeText = server.isLargeText,
+        _isHighContrast = server.isHighContrast;
 
   final ServerProfile _server;
   final ProfileCoordinator _coordinator;
@@ -21,6 +23,8 @@ class ProfileViewModel extends ChangeNotifier {
   String? _errorMessage;
   User? _user;
   bool _isDark;
+  bool _isLargeText;
+  bool _isHighContrast;
   bool _isLoggingOut = false;
   bool _isSavingPassword = false;
   String? _passwordFormError;
@@ -28,6 +32,8 @@ class ProfileViewModel extends ChangeNotifier {
   ProfileStatus get status => _status;
   String? get errorMessage => _errorMessage;
   bool get isDark => _isDark;
+  bool get isLargeText => _isLargeText;
+  bool get isHighContrast => _isHighContrast;
   bool get isLoggingOut => _isLoggingOut;
   bool get isSavingPassword => _isSavingPassword;
   String? get passwordFormError => _passwordFormError;
@@ -67,6 +73,18 @@ class ProfileViewModel extends ChangeNotifier {
     _isDark = dark;
     notifyListeners();
     await _server.setDarkTheme(dark);
+  }
+
+  Future<void> toggleLargeText(bool value) async {
+    _isLargeText = value;
+    notifyListeners();
+    await _server.setLargeText(value);
+  }
+
+  Future<void> toggleHighContrast(bool value) async {
+    _isHighContrast = value;
+    notifyListeners();
+    await _server.setHighContrast(value);
   }
 
   Future<void> logout() async {

@@ -4,7 +4,11 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:qr_flutter/qr_flutter.dart';
 
+import '../../app/app_navigation_bar.dart';
 import '../../app/app_navigator.dart';
+import '../../app/app_surface.dart';
+import '../../app/receipt_share.dart';
+import 'home_skeleton.dart';
 import 'home_view_model.dart';
 
 class HomeView extends StatefulWidget {
@@ -30,7 +34,7 @@ class _HomeViewState extends State<HomeView> {
     super.dispose();
   }
 
-  Future<void> _openRechargeSheet() async {
+  Future<void> _openRechargeSheet({double? initialAmount}) async {
     final result = await showModalBottomSheet<RechargeResult>(
       context: context,
       isScrollControlled: true,
@@ -40,10 +44,67 @@ class _HomeViewState extends State<HomeView> {
           top: Radius.circular(YellowSpacing.radiusXl),
         ),
       ),
-      builder: (context) => _RechargeSheet(viewModel: vm),
+      builder: (context) => _RechargeSheet(
+        viewModel: vm,
+        initialAmount: initialAmount,
+      ),
     );
     if (!mounted || result == null) return;
     await _showReceipt(result);
+    if (!mounted) return;
+    ScaffoldMessenger.of(context)
+      ..hideCurrentSnackBar()
+      ..showSnackBar(
+        SnackBar(
+          content: Text(
+            'Recarga de ${BrFormat.currency(result.transaction.amount)} '
+            'confirmada.',
+          ),
+          duration: const Duration(seconds: 2),
+        ),
+      );
+  }
+
+  Future<void> _refresh() async {
+    await vm.refresh();
+    if (!mounted) return;
+
+    final messenger = ScaffoldMessenger.of(context);
+    if (vm.refreshError != null) {
+      messenger
+        ..hideCurrentSnackBar()
+        ..showSnackBar(
+          SnackBar(
+            content: Text(
+              vm.isOffline
+                  ? 'Sem conexão. Exibindo os últimos dados salvos.'
+                  : 'Não foi possível atualizar agora.',
+            ),
+            action: SnackBarAction(
+              label: 'Tentar novamente',
+              onPressed: _refresh,
+            ),
+          ),
+        );
+      return;
+    }
+
+    messenger
+      ..hideCurrentSnackBar()
+      ..showSnackBar(
+        const SnackBar(
+          content: Text('Saldos atualizados.'),
+          duration: Duration(seconds: 2),
+        ),
+      );
+  }
+
+  String get _lastUpdatedLabel {
+    final value = vm.lastUpdatedAt;
+    if (value == null) return '';
+    final hour = value.hour.toString().padLeft(2, '0');
+    final minute = value.minute.toString().padLeft(2, '0');
+    return 'Atualizado às $hour:$minute';
   }
 
   Future<void> _copyId(BuildContext context, String id) async {
@@ -53,6 +114,27 @@ class _HomeViewState extends State<HomeView> {
       ..hideCurrentSnackBar()
       ..showSnackBar(
         const SnackBar(content: Text('ID da recarga copiado.')),
+      );
+  }
+
+  Future<void> _shareReceipt(
+    BuildContext context,
+    Transaction transaction, {
+    double? balanceAfter,
+  }) async {
+    final copied = await shareOrCopy(
+      receiptShareText(
+        transaction: transaction,
+        balanceAfter: balanceAfter,
+      ),
+      subject: 'Comprovante de recarga - Meu Transporte',
+      title: 'Comprovante de recarga',
+    );
+    if (!copied || !context.mounted) return;
+    ScaffoldMessenger.of(context)
+      ..hideCurrentSnackBar()
+      ..showSnackBar(
+        const SnackBar(content: Text('Comprovante copiado para compartilhar.')),
       );
   }
 
@@ -106,6 +188,15 @@ class _HomeViewState extends State<HomeView> {
                           ),
                         ],
                       ),
+                    ),
+                    IconButton(
+                      tooltip: 'Compartilhar comprovante',
+                      onPressed: () => _shareReceipt(
+                        context,
+                        result.transaction,
+                        balanceAfter: result.balance.amount,
+                      ),
+                      icon: const Icon(Icons.share_rounded),
                     ),
                     IconButton(
                       tooltip: 'Fechar',
@@ -191,6 +282,11 @@ class _HomeViewState extends State<HomeView> {
                   ),
                 ),
                 IconButton(
+                  tooltip: 'Compartilhar comprovante',
+                  onPressed: () => _shareReceipt(context, transaction),
+                  icon: const Icon(Icons.share_rounded),
+                ),
+                IconButton(
                   tooltip: 'Fechar',
                   onPressed: () => Navigator.of(context).pop(),
                   icon: const Icon(Icons.close_rounded),
@@ -242,17 +338,17 @@ class _HomeViewState extends State<HomeView> {
         child: ListenableBuilder(
           listenable: vm,
           builder: (context, _) => switch (vm.status) {
-            HomeStatus.loading =>
-              const Center(child: CircularProgressIndicator()),
+            HomeStatus.loading => const HomeSkeleton(),
             HomeStatus.error => _ErrorState(
                 message: vm.errorMessage ?? 'Erro ao carregar.',
+                offline: vm.isOffline,
                 onRetry: vm.load,
               ),
             HomeStatus.ready => _buildContent(context),
           },
         ),
       ),
-      bottomNavigationBar: YellowNavigationBar(
+      bottomNavigationBar: AppNavigationBar(
         items: appNavItems,
         currentIndex: 0,
         onTap: vm.onTabSelected,
@@ -264,34 +360,47 @@ class _HomeViewState extends State<HomeView> {
     final summary = vm.summary!;
     final transactions = vm.transactions;
     return RefreshIndicator(
-      onRefresh: vm.refresh,
+      onRefresh: _refresh,
       child: ListView(
         physics: const AlwaysScrollableScrollPhysics(),
-        padding: const EdgeInsets.all(YellowSpacing.lg),
+        padding: const EdgeInsets.fromLTRB(
+          YellowSpacing.lg,
+          YellowSpacing.md,
+          YellowSpacing.lg,
+          YellowSpacing.xl,
+        ),
         children: [
-          Text('Olá, ${vm.greetingName} 👋', style: YellowTypography.title2),
-          const SizedBox(height: YellowSpacing.xs),
-          const Text('Confira o saldo do seu cartão estudantil.',
-              style: YellowTypography.body),
+          _HomeHeader(
+            greetingName: vm.greetingName,
+            updatedLabel: vm.lastUpdatedAt != null ? _lastUpdatedLabel : null,
+            onProfile: vm.onProfileTap,
+          ),
+          if (vm.refreshError != null) ...[
+            const SizedBox(height: YellowSpacing.md),
+            _RefreshErrorBanner(
+              message: vm.refreshError!,
+              offline: vm.isOffline,
+              onRetry: _refresh,
+            ),
+          ],
           const SizedBox(height: YellowSpacing.lg),
-          BalanceCard(
+          _HomeBalanceCard(
             balanceText: vm.balanceText,
             holderName: summary.holderName,
             cardNumber: summary.cardNumber,
-            statusLabel: summary.isActive
-                ? '${summary.cardStatus} · ${summary.cardType}'
-                : summary.cardStatus,
+            statusLabel: summary.cardStatus,
             cardTypeLabel: summary.cardType,
             isActive: summary.isActive,
           ),
-          const SizedBox(height: YellowSpacing.lg),
+          const SizedBox(height: YellowSpacing.md),
           Row(
             children: [
               Expanded(
                 child: _Shortcut(
                   icon: Icons.refresh_rounded,
                   label: 'Atualizar',
-                  onTap: vm.refresh,
+                  hint: 'Sincronizar',
+                  onTap: _refresh,
                 ),
               ),
               const SizedBox(width: YellowSpacing.sm),
@@ -299,7 +408,8 @@ class _HomeViewState extends State<HomeView> {
                 child: _Shortcut(
                   icon: Icons.add_card_rounded,
                   label: 'Recarga',
-                  onTap: _openRechargeSheet,
+                  hint: 'Pix ou cartão',
+                  onTap: () => _openRechargeSheet(),
                 ),
               ),
               const SizedBox(width: YellowSpacing.sm),
@@ -307,15 +417,34 @@ class _HomeViewState extends State<HomeView> {
                 child: _Shortcut(
                   icon: Icons.person_rounded,
                   label: 'Perfil',
+                  hint: 'Sua conta',
                   onTap: vm.onProfileTap,
                 ),
               ),
             ],
           ),
           const SizedBox(height: YellowSpacing.lg),
+          if (vm.isLowBalance) ...[
+            _LowBalanceBanner(
+              message: vm.lowBalanceMessage,
+              onRecharge: () =>
+                  _openRechargeSheet(initialAmount: vm.suggestedRecharge),
+            ),
+            const SizedBox(height: YellowSpacing.lg),
+          ],
+          _BalancePlannerCard(
+            viewModel: vm,
+            onRecharge: vm.shouldSuggestRecharge
+                ? () => _openRechargeSheet(initialAmount: vm.suggestedRecharge)
+                : null,
+          ),
+          const SizedBox(height: YellowSpacing.md),
           _StatementEntry(onTap: vm.onStatementTap),
           const SizedBox(height: YellowSpacing.lg),
-          const Text('Histórico', style: YellowTypography.title3),
+          const AppSectionHeader(
+            title: 'Histórico',
+            subtitle: 'Últimas movimentações do cartão',
+          ),
           const SizedBox(height: YellowSpacing.sm),
           SingleChildScrollView(
             scrollDirection: Axis.horizontal,
@@ -366,42 +495,570 @@ class _HomeViewState extends State<HomeView> {
   }
 }
 
+class _HomeHeader extends StatelessWidget {
+  const _HomeHeader({
+    required this.greetingName,
+    required this.updatedLabel,
+    required this.onProfile,
+  });
+
+  final String greetingName;
+  final String? updatedLabel;
+  final VoidCallback onProfile;
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    final initial = greetingName.trim().isEmpty
+        ? 'E'
+        : greetingName.trim()[0].toUpperCase();
+
+    return Row(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Expanded(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                'CARTÃO ESTUDANTIL',
+                style: YellowTypography.caption.copyWith(
+                  color: Theme.of(context).brightness == Brightness.dark
+                      ? YellowColors.yellow500
+                      : YellowColors.orange600,
+                  fontWeight: FontWeight.w700,
+                  letterSpacing: 1.2,
+                ),
+              ),
+              const SizedBox(height: YellowSpacing.xs),
+              Text(
+                'Olá, $greetingName',
+                style: YellowTypography.title1,
+              ),
+              const SizedBox(height: YellowSpacing.xxs),
+              Text(
+                'Confira o saldo e o histórico do seu cartão.',
+                style: YellowTypography.body.copyWith(
+                  color: scheme.onSurface.withValues(alpha: 0.68),
+                ),
+              ),
+              if (updatedLabel != null) ...[
+                const SizedBox(height: YellowSpacing.xs),
+                Row(
+                  children: [
+                    Icon(
+                      Icons.schedule_rounded,
+                      size: 13,
+                      color: scheme.onSurface.withValues(alpha: 0.48),
+                    ),
+                    const SizedBox(width: YellowSpacing.xs),
+                    Text(
+                      updatedLabel!,
+                      style: YellowTypography.caption.copyWith(
+                        color: scheme.onSurface.withValues(alpha: 0.55),
+                      ),
+                    ),
+                  ],
+                ),
+              ],
+            ],
+          ),
+        ),
+        const SizedBox(width: YellowSpacing.md),
+        Material(
+          color: Colors.transparent,
+          shape: const CircleBorder(),
+          child: InkWell(
+            customBorder: const CircleBorder(),
+            onTap: onProfile,
+            child: Container(
+              width: 50,
+              height: 50,
+              alignment: Alignment.center,
+              decoration: BoxDecoration(
+                color: YellowColors.yellow500,
+                shape: BoxShape.circle,
+                border: Border.all(
+                  color: Theme.of(context).brightness == Brightness.dark
+                      ? YellowColors.darkOutline
+                      : YellowColors.neutral0,
+                  width: 2,
+                ),
+                boxShadow: YellowShadows.sm,
+              ),
+              child: Text(
+                initial,
+                style: YellowTypography.title3.copyWith(
+                  color: YellowColors.blue900,
+                  fontWeight: FontWeight.w800,
+                ),
+              ),
+            ),
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+class _HomeBalanceCard extends StatelessWidget {
+  const _HomeBalanceCard({
+    required this.balanceText,
+    required this.holderName,
+    required this.cardNumber,
+    required this.statusLabel,
+    required this.cardTypeLabel,
+    required this.isActive,
+  });
+
+  final String balanceText;
+  final String holderName;
+  final String cardNumber;
+  final String statusLabel;
+  final String cardTypeLabel;
+  final bool isActive;
+
+  String get _maskedCardNumber {
+    final digits = cardNumber.replaceAll(RegExp(r'\D'), '');
+    if (digits.isEmpty) return '••••';
+    final last4 =
+        digits.length >= 4 ? digits.substring(digits.length - 4) : digits;
+    return '•••• $last4';
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      decoration: BoxDecoration(
+        gradient: const LinearGradient(
+          colors: [YellowColors.blue900, YellowColors.blue700],
+          begin: Alignment.topLeft,
+          end: Alignment.bottomRight,
+        ),
+        borderRadius: BorderRadius.circular(YellowSpacing.radiusXl),
+        boxShadow: YellowShadows.lg,
+      ),
+      child: ClipRRect(
+        borderRadius: BorderRadius.circular(YellowSpacing.radiusXl),
+        child: Stack(
+          children: [
+            Positioned(
+              right: -46,
+              top: -58,
+              child: Container(
+                width: 190,
+                height: 190,
+                decoration: BoxDecoration(
+                  shape: BoxShape.circle,
+                  color: YellowColors.yellow500.withValues(alpha: 0.16),
+                ),
+              ),
+            ),
+            Positioned(
+              right: 34,
+              top: 24,
+              child: Container(
+                width: 76,
+                height: 76,
+                decoration: BoxDecoration(
+                  shape: BoxShape.circle,
+                  color: YellowColors.orange500.withValues(alpha: 0.14),
+                ),
+              ),
+            ),
+            Padding(
+              padding: const EdgeInsets.all(YellowSpacing.lg),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Row(
+                    children: [
+                      Container(
+                        width: 38,
+                        height: 38,
+                        decoration: BoxDecoration(
+                          color: YellowColors.yellow500,
+                          borderRadius:
+                              BorderRadius.circular(YellowSpacing.radiusMd),
+                        ),
+                        child: const Icon(
+                          Icons.directions_bus_rounded,
+                          color: YellowColors.blue900,
+                          size: 21,
+                        ),
+                      ),
+                      const SizedBox(width: YellowSpacing.sm),
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              'Cartão $cardTypeLabel',
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: YellowTypography.bodyBold.copyWith(
+                                color: YellowColors.neutral0,
+                              ),
+                            ),
+                            Text(
+                              'Mobilidade estudantil',
+                              style: YellowTypography.caption.copyWith(
+                                color: YellowColors.neutral0
+                                    .withValues(alpha: 0.58),
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                      const SizedBox(width: YellowSpacing.sm),
+                      Container(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: YellowSpacing.sm + 2,
+                          vertical: YellowSpacing.xs,
+                        ),
+                        decoration: BoxDecoration(
+                          color: YellowColors.neutral0.withValues(alpha: 0.10),
+                          borderRadius: BorderRadius.circular(
+                            YellowSpacing.radiusPill,
+                          ),
+                          border: Border.all(
+                            color:
+                                YellowColors.neutral0.withValues(alpha: 0.18),
+                          ),
+                        ),
+                        child: Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            Container(
+                              width: 7,
+                              height: 7,
+                              decoration: BoxDecoration(
+                                color: isActive
+                                    ? YellowColors.yellow500
+                                    : YellowColors.orange500,
+                                shape: BoxShape.circle,
+                              ),
+                            ),
+                            const SizedBox(width: YellowSpacing.xs + 1),
+                            Text(
+                              statusLabel,
+                              style: YellowTypography.caption.copyWith(
+                                color: YellowColors.neutral0,
+                                fontWeight: FontWeight.w600,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: YellowSpacing.xl),
+                  Text(
+                    'Saldo disponível',
+                    style: YellowTypography.caption.copyWith(
+                      color: YellowColors.neutral0.withValues(alpha: 0.68),
+                      letterSpacing: 0.4,
+                    ),
+                  ),
+                  const SizedBox(height: YellowSpacing.xs),
+                  FittedBox(
+                    fit: BoxFit.scaleDown,
+                    alignment: Alignment.centerLeft,
+                    child: Text(
+                      balanceText,
+                      style: YellowTypography.display.copyWith(
+                        color: YellowColors.neutral0,
+                        letterSpacing: -0.8,
+                      ),
+                    ),
+                  ),
+                  const SizedBox(height: YellowSpacing.lg),
+                  Row(
+                    crossAxisAlignment: CrossAxisAlignment.end,
+                    children: [
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              'TITULAR',
+                              style: YellowTypography.caption.copyWith(
+                                color: YellowColors.neutral0
+                                    .withValues(alpha: 0.45),
+                                fontSize: 10,
+                                letterSpacing: 1,
+                                fontWeight: FontWeight.w700,
+                              ),
+                            ),
+                            const SizedBox(height: YellowSpacing.xxs),
+                            Text(
+                              holderName.isEmpty ? 'Estudante' : holderName,
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: YellowTypography.bodyBold.copyWith(
+                                color: YellowColors.neutral0,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                      const SizedBox(width: YellowSpacing.md),
+                      Column(
+                        crossAxisAlignment: CrossAxisAlignment.end,
+                        children: [
+                          Text(
+                            'CARTÃO',
+                            style: YellowTypography.caption.copyWith(
+                              color:
+                                  YellowColors.neutral0.withValues(alpha: 0.45),
+                              fontSize: 10,
+                              letterSpacing: 1,
+                              fontWeight: FontWeight.w700,
+                            ),
+                          ),
+                          const SizedBox(height: YellowSpacing.xxs),
+                          Text(
+                            _maskedCardNumber,
+                            style: YellowTypography.bodyBold.copyWith(
+                              color: YellowColors.neutral0,
+                              letterSpacing: 0.8,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ],
+                  ),
+                ],
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
 class _Shortcut extends StatelessWidget {
-  const _Shortcut(
-      {required this.icon, required this.label, required this.onTap});
+  const _Shortcut({
+    required this.icon,
+    required this.label,
+    required this.hint,
+    required this.onTap,
+  });
 
   final IconData icon;
   final String label;
+  final String hint;
   final VoidCallback onTap;
 
   @override
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
-    return Material(
-      color: scheme.surface,
-      borderRadius: BorderRadius.circular(YellowSpacing.radiusLg),
-      child: InkWell(
-        borderRadius: BorderRadius.circular(YellowSpacing.radiusLg),
-        onTap: onTap,
-        child: Container(
-          padding: const EdgeInsets.symmetric(vertical: YellowSpacing.md),
-          decoration: BoxDecoration(
-            borderRadius: BorderRadius.circular(YellowSpacing.radiusLg),
-            boxShadow: YellowShadows.sm,
-          ),
-          child: Column(
+    return AppSurface(
+      onTap: onTap,
+      shadow: false,
+      padding: const EdgeInsets.symmetric(
+        horizontal: YellowSpacing.sm + 2,
+        vertical: YellowSpacing.md,
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
             children: [
-              Container(
-                padding: const EdgeInsets.all(YellowSpacing.sm),
-                decoration: const BoxDecoration(
-                    color: YellowColors.yellow100, shape: BoxShape.circle),
-                child: Icon(icon, color: YellowColors.orange600),
+              AppIconTile(icon: icon, size: 38, radius: YellowSpacing.radiusSm),
+              const Spacer(),
+              Icon(
+                Icons.arrow_outward_rounded,
+                size: 14,
+                color: scheme.onSurface.withValues(alpha: 0.32),
               ),
-              const SizedBox(height: YellowSpacing.sm),
-              Text(label, style: YellowTypography.bodyBold),
             ],
           ),
-        ),
+          const SizedBox(height: YellowSpacing.sm + 2),
+          Text(
+            label,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: YellowTypography.bodyBold,
+          ),
+          const SizedBox(height: 1),
+          Text(
+            hint,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: YellowTypography.caption.copyWith(
+              color: scheme.onSurface.withValues(alpha: 0.52),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _LowBalanceBanner extends StatelessWidget {
+  const _LowBalanceBanner({required this.message, required this.onRecharge});
+
+  final String message;
+  final VoidCallback onRecharge;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.all(YellowSpacing.md),
+      decoration: BoxDecoration(
+        color: YellowColors.error.withValues(alpha: 0.10),
+        borderRadius: BorderRadius.circular(YellowSpacing.radiusLg),
+        border: Border.all(color: YellowColors.error.withValues(alpha: 0.35)),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              const Icon(Icons.warning_amber_rounded,
+                  color: YellowColors.error),
+              const SizedBox(width: YellowSpacing.md),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      'Saldo baixo',
+                      style: YellowTypography.bodyBold
+                          .copyWith(color: YellowColors.error),
+                    ),
+                    const SizedBox(height: YellowSpacing.xxs),
+                    Text(
+                      message,
+                      style: YellowTypography.caption.copyWith(
+                        color: Theme.of(context).colorScheme.onSurface,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: YellowSpacing.sm),
+          YellowButton(
+            label: 'Recarregar agora',
+            icon: Icons.add_card_rounded,
+            onPressed: onRecharge,
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _BalancePlannerCard extends StatelessWidget {
+  const _BalancePlannerCard({required this.viewModel, this.onRecharge});
+
+  final HomeViewModel viewModel;
+  final VoidCallback? onRecharge;
+
+  @override
+  Widget build(BuildContext context) {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final highlight = isDark ? YellowColors.blue900 : YellowColors.blue100;
+    final headlineColor = isDark ? YellowColors.neutral0 : YellowColors.blue900;
+    final subtitleColor =
+        isDark ? YellowColors.neutral300 : YellowColors.blue700;
+
+    return AppSurface(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Row(
+            children: [
+              const AppIconTile(icon: Icons.insights_rounded),
+              const SizedBox(width: YellowSpacing.md),
+              const Expanded(
+                child: Text('Planejador de saldo',
+                    style: YellowTypography.bodyBold),
+              ),
+              if (viewModel.isLowBalance)
+                const CategoryBadge(
+                  label: 'Saldo baixo',
+                  tone: BadgeTone.danger,
+                )
+              else
+                const CategoryBadge(
+                  label: 'Estimativa',
+                  tone: BadgeTone.info,
+                ),
+            ],
+          ),
+          const SizedBox(height: YellowSpacing.md),
+          Container(
+            padding: const EdgeInsets.all(YellowSpacing.md),
+            decoration: BoxDecoration(
+              color: highlight,
+              borderRadius: BorderRadius.circular(YellowSpacing.radiusLg),
+            ),
+            child: Row(
+              children: [
+                Container(
+                  width: 42,
+                  height: 42,
+                  decoration: const BoxDecoration(
+                    color: YellowColors.yellow500,
+                    shape: BoxShape.circle,
+                  ),
+                  child: const Icon(
+                    Icons.route_rounded,
+                    color: YellowColors.blue900,
+                    size: 21,
+                  ),
+                ),
+                const SizedBox(width: YellowSpacing.md),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        viewModel.plannerHeadline,
+                        style: YellowTypography.title2.copyWith(
+                          color: headlineColor,
+                          letterSpacing: -0.3,
+                        ),
+                      ),
+                      const SizedBox(height: YellowSpacing.xxs),
+                      Text(
+                        viewModel.plannerSubtitle,
+                        style: YellowTypography.body.copyWith(
+                          color: subtitleColor,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(height: YellowSpacing.sm),
+          Text(
+            'Baseado nas passagens dos últimos 30 dias.',
+            style: YellowTypography.caption.copyWith(
+              color: Theme.of(context)
+                  .colorScheme
+                  .onSurface
+                  .withValues(alpha: 0.55),
+            ),
+          ),
+          if (onRecharge != null) ...[
+            const SizedBox(height: YellowSpacing.md),
+            YellowButton(
+              label:
+                  'Recarregar ${BrFormat.currency(viewModel.suggestedRecharge)}',
+              icon: Icons.add_card_rounded,
+              onPressed: onRecharge,
+            ),
+          ],
+        ],
       ),
     );
   }
@@ -413,46 +1070,37 @@ class _StatementEntry extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Container(
-      decoration: BoxDecoration(
-        color: Theme.of(context).colorScheme.surface,
-        borderRadius: BorderRadius.circular(YellowSpacing.radiusLg),
-        boxShadow: YellowShadows.sm,
-      ),
-      child: Material(
-        color: Colors.transparent,
-        borderRadius: BorderRadius.circular(YellowSpacing.radiusLg),
-        child: InkWell(
-          onTap: onTap,
-          borderRadius: BorderRadius.circular(YellowSpacing.radiusLg),
-          child: Padding(
-            padding: const EdgeInsets.all(YellowSpacing.md),
-            child: Row(
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    return AppSurface(
+      onTap: onTap,
+      padding: const EdgeInsets.all(YellowSpacing.md),
+      shadow: false,
+      child: Row(
+        children: [
+          const AppIconTile(icon: Icons.receipt_long_rounded),
+          const SizedBox(width: YellowSpacing.md),
+          const Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Container(
-                  padding: const EdgeInsets.all(YellowSpacing.sm),
-                  decoration: const BoxDecoration(
-                      color: YellowColors.yellow100, shape: BoxShape.circle),
-                  child: const Icon(Icons.receipt_long_rounded,
-                      color: YellowColors.orange600),
-                ),
-                const SizedBox(width: YellowSpacing.md),
-                const Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text('Ver extrato completo',
-                          style: YellowTypography.bodyBold),
-                      Text('Filtros por período e tipo',
-                          style: YellowTypography.caption),
-                    ],
-                  ),
-                ),
-                const Icon(Icons.chevron_right_rounded, size: 18),
+                Text('Ver extrato completo', style: YellowTypography.bodyBold),
+                SizedBox(height: 1),
+                Text('Filtros por período e tipo',
+                    style: YellowTypography.caption),
               ],
             ),
           ),
-        ),
+          Container(
+            width: 32,
+            height: 32,
+            decoration: BoxDecoration(
+              color:
+                  isDark ? YellowColors.darkOutline : YellowColors.neutral100,
+              shape: BoxShape.circle,
+            ),
+            child: const Icon(Icons.chevron_right_rounded, size: 19),
+          ),
+        ],
       ),
     );
   }
@@ -475,79 +1123,112 @@ class _TransactionTile extends StatelessWidget {
   Widget build(BuildContext context) {
     final isRecharge = transaction.isRecharge;
     final color = isRecharge ? YellowColors.success : YellowColors.error;
-    return Container(
+    return AppSurface(
       margin: const EdgeInsets.only(bottom: YellowSpacing.sm),
-      decoration: BoxDecoration(
-        color: Theme.of(context).colorScheme.surface,
-        borderRadius: BorderRadius.circular(YellowSpacing.radiusLg),
-        boxShadow: YellowShadows.xs,
-      ),
-      child: Material(
-        color: Colors.transparent,
-        borderRadius: BorderRadius.circular(YellowSpacing.radiusLg),
-        child: InkWell(
-          onTap: onTap,
-          borderRadius: BorderRadius.circular(YellowSpacing.radiusLg),
-          child: Padding(
-            padding: const EdgeInsets.all(YellowSpacing.md),
-            child: Row(
+      onTap: onTap,
+      shadow: false,
+      padding: const EdgeInsets.all(YellowSpacing.sm + YellowSpacing.xs),
+      child: Row(
+        children: [
+          AppIconTile(
+            icon: isRecharge
+                ? Icons.arrow_downward_rounded
+                : Icons.directions_bus_rounded,
+            size: 42,
+            radius: YellowSpacing.radiusMd,
+            background: color.withValues(alpha: 0.12),
+            foreground: color,
+          ),
+          const SizedBox(width: YellowSpacing.md),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                CircleAvatar(
-                  backgroundColor: color.withValues(alpha: 0.12),
-                  child: Icon(
-                    isRecharge
-                        ? Icons.arrow_downward_rounded
-                        : Icons.directions_bus_rounded,
-                    color: color,
-                  ),
-                ),
-                const SizedBox(width: YellowSpacing.md),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(transaction.description,
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: YellowTypography.bodyBold),
-                      Text(dateText, style: YellowTypography.caption),
-                    ],
-                  ),
-                ),
-                const SizedBox(width: YellowSpacing.sm),
-                Text(amountText,
-                    style: YellowTypography.bodyBold.copyWith(color: color)),
-                if (onTap != null) ...[
-                  const SizedBox(width: YellowSpacing.xs),
-                  const Icon(Icons.chevron_right_rounded, size: 18),
-                ],
+                Text(transaction.description,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: YellowTypography.bodyBold),
+                const SizedBox(height: 1),
+                Text(dateText, style: YellowTypography.caption),
               ],
             ),
           ),
-        ),
+          const SizedBox(width: YellowSpacing.sm),
+          Text(amountText,
+              style: YellowTypography.bodyBold.copyWith(color: color)),
+          if (onTap != null) ...[
+            const SizedBox(width: YellowSpacing.xs),
+            Icon(
+              Icons.chevron_right_rounded,
+              size: 18,
+              color: Theme.of(context)
+                  .colorScheme
+                  .onSurface
+                  .withValues(alpha: 0.35),
+            ),
+          ],
+        ],
       ),
     );
   }
 }
 
 class _ErrorState extends StatelessWidget {
-  const _ErrorState({required this.message, required this.onRetry});
+  const _ErrorState({
+    required this.message,
+    required this.onRetry,
+    this.offline = false,
+  });
 
   final String message;
   final VoidCallback onRetry;
+  final bool offline;
 
   @override
   Widget build(BuildContext context) {
+    final title =
+        offline ? 'Você está sem conexão' : 'Não foi possível carregar';
+    final description =
+        offline ? 'Verifique sua internet e tente novamente.' : message;
     return Center(
-      child: Padding(
+      child: SingleChildScrollView(
         padding: const EdgeInsets.all(YellowSpacing.lg),
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            const Icon(Icons.cloud_off_rounded, size: 56),
+            Container(
+              width: 72,
+              height: 72,
+              decoration: BoxDecoration(
+                color: YellowColors.error.withValues(alpha: 0.10),
+                shape: BoxShape.circle,
+              ),
+              child: Icon(
+                offline ? Icons.wifi_off_rounded : Icons.cloud_off_rounded,
+                size: 34,
+                color: YellowColors.error,
+              ),
+            ),
             const SizedBox(height: YellowSpacing.md),
-            Text(message,
-                textAlign: TextAlign.center, style: YellowTypography.bodyLarge),
+            Text(
+              title,
+              textAlign: TextAlign.center,
+              style: YellowTypography.title3,
+            ),
+            const SizedBox(height: YellowSpacing.xs),
+            Text(
+              description,
+              textAlign: TextAlign.center,
+              style: YellowTypography.body,
+            ),
+            if (offline) ...[
+              const SizedBox(height: YellowSpacing.xs),
+              Text(
+                message,
+                textAlign: TextAlign.center,
+                style: YellowTypography.caption,
+              ),
+            ],
             const SizedBox(height: YellowSpacing.lg),
             YellowButton(
               label: 'Tentar novamente',
@@ -557,6 +1238,61 @@ class _ErrorState extends StatelessWidget {
             ),
           ],
         ),
+      ),
+    );
+  }
+}
+
+class _RefreshErrorBanner extends StatelessWidget {
+  const _RefreshErrorBanner({
+    required this.message,
+    required this.offline,
+    required this.onRetry,
+  });
+
+  final String message;
+  final bool offline;
+  final VoidCallback onRetry;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.all(YellowSpacing.md),
+      decoration: BoxDecoration(
+        color: YellowColors.error.withValues(alpha: 0.08),
+        borderRadius: BorderRadius.circular(YellowSpacing.radiusLg),
+        border: Border.all(color: YellowColors.error.withValues(alpha: 0.28)),
+      ),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Icon(
+            offline ? Icons.wifi_off_rounded : Icons.sync_problem_rounded,
+            color: YellowColors.error,
+          ),
+          const SizedBox(width: YellowSpacing.md),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  offline
+                      ? 'Sem conexão. Exibindo dados anteriores.'
+                      : 'Não foi possível atualizar.',
+                  style: YellowTypography.bodyBold
+                      .copyWith(color: YellowColors.error),
+                ),
+                const SizedBox(height: YellowSpacing.xxs),
+                Text(message, style: YellowTypography.caption),
+              ],
+            ),
+          ),
+          const SizedBox(width: YellowSpacing.sm),
+          TextButton(
+            onPressed: onRetry,
+            child: const Text('Tentar novamente'),
+          ),
+        ],
       ),
     );
   }
@@ -795,15 +1531,16 @@ class _ReceiptRow extends StatelessWidget {
 }
 
 class _RechargeSheet extends StatefulWidget {
-  const _RechargeSheet({required this.viewModel});
+  const _RechargeSheet({required this.viewModel, this.initialAmount});
   final HomeViewModel viewModel;
+  final double? initialAmount;
 
   @override
   State<_RechargeSheet> createState() => _RechargeSheetState();
 }
 
 class _RechargeSheetState extends State<_RechargeSheet> {
-  final _amountController = TextEditingController(text: '20,00');
+  late final TextEditingController _amountController;
   final _cardNumberController = TextEditingController();
   final _cardExpiryController = TextEditingController();
   final _cardCvvController = TextEditingController();
@@ -812,6 +1549,17 @@ class _RechargeSheetState extends State<_RechargeSheet> {
   String? _cardError;
   String? _submitError;
   bool _submitting = false;
+
+  @override
+  void initState() {
+    super.initState();
+    final initial = widget.initialAmount;
+    _amountController = TextEditingController(
+      text: initial != null
+          ? initial.toStringAsFixed(2).replaceAll('.', ',')
+          : '20,00',
+    );
+  }
 
   @override
   void dispose() {

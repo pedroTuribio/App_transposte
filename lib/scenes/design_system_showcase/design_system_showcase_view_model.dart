@@ -23,8 +23,9 @@ class DesignSystemShowcaseViewModel extends ChangeNotifier {
   String get demoText => _demoText;
 
   /// Erro de demonstração para o input (exibido quando o texto é muito curto).
-  String? get demoError =>
-      _demoText.isNotEmpty && _demoText.length < 3 ? 'Mínimo de 3 caracteres.' : null;
+  String? get demoError => _demoText.isNotEmpty && _demoText.length < 3
+      ? 'Mínimo de 3 caracteres.'
+      : null;
 
   Future<void> load() async {
     _data = await _server.loadShowcase();

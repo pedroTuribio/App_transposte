@@ -3,6 +3,8 @@ import 'package:design_system/design_system.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
+import '../../app/app_surface.dart';
+import '../../app/receipt_share.dart';
 import 'transactions_view_model.dart';
 
 class TransactionsView extends StatefulWidget {
@@ -35,6 +37,37 @@ class _TransactionsViewState extends State<TransactionsView> {
       ..hideCurrentSnackBar()
       ..showSnackBar(
         const SnackBar(content: Text('ID da recarga copiado.')),
+      );
+  }
+
+  Future<void> _shareReceipt(
+    BuildContext context,
+    Transaction transaction,
+  ) async {
+    final copied = await shareOrCopy(
+      receiptShareText(transaction: transaction),
+      subject: 'Comprovante de recarga - Meu Transporte',
+      title: 'Comprovante de recarga',
+    );
+    if (!copied || !context.mounted) return;
+    ScaffoldMessenger.of(context)
+      ..hideCurrentSnackBar()
+      ..showSnackBar(
+        const SnackBar(content: Text('Comprovante copiado para compartilhar.')),
+      );
+  }
+
+  Future<void> _exportCsv(BuildContext context) async {
+    final copied = await shareOrCopy(
+      transactionsCsv(vm.visibleTransactions),
+      subject: 'Extrato - Meu Transporte',
+      title: 'Extrato em CSV',
+    );
+    if (!copied || !context.mounted) return;
+    ScaffoldMessenger.of(context)
+      ..hideCurrentSnackBar()
+      ..showSnackBar(
+        const SnackBar(content: Text('Extrato CSV copiado para compartilhar.')),
       );
   }
 
@@ -76,6 +109,11 @@ class _TransactionsViewState extends State<TransactionsView> {
                       'Detalhes da recarga',
                       style: YellowTypography.title3,
                     ),
+                  ),
+                  IconButton(
+                    tooltip: 'Compartilhar comprovante',
+                    onPressed: () => _shareReceipt(context, transaction),
+                    icon: const Icon(Icons.share_rounded),
                   ),
                   IconButton(
                     tooltip: 'Fechar',
@@ -167,6 +205,15 @@ class _TransactionsViewState extends State<TransactionsView> {
           icon: const Icon(Icons.arrow_back_rounded),
         ),
         title: const Text('Extrato completo'),
+        actions: [
+          IconButton(
+            tooltip: 'Exportar CSV',
+            onPressed: () {
+              if (vm.status == TransactionsStatus.ready) _exportCsv(context);
+            },
+            icon: const Icon(Icons.ios_share_rounded),
+          ),
+        ],
       ),
       body: SafeArea(
         child: ListenableBuilder(
@@ -195,7 +242,10 @@ class _TransactionsViewState extends State<TransactionsView> {
         children: [
           _SummaryCard(viewModel: vm),
           const SizedBox(height: YellowSpacing.lg),
-          const Text('Filtros', style: YellowTypography.title3),
+          const AppSectionHeader(
+            title: 'Filtros',
+            subtitle: 'Refine por período e tipo',
+          ),
           const SizedBox(height: YellowSpacing.sm),
           Wrap(
             spacing: YellowSpacing.sm,
@@ -241,8 +291,10 @@ class _TransactionsViewState extends State<TransactionsView> {
             ),
           ],
           const SizedBox(height: YellowSpacing.lg),
-          Text('Movimentações (${vm.resultCount})',
-              style: YellowTypography.title3),
+          AppSectionHeader(
+            title: 'Movimentações (${vm.resultCount})',
+            subtitle: 'Toque em uma recarga para ver o comprovante',
+          ),
           const SizedBox(height: YellowSpacing.sm),
           if (groups.isEmpty)
             _EmptyState(
@@ -279,20 +331,33 @@ class _SummaryCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final count = viewModel.resultCount;
-    return Container(
-      padding: const EdgeInsets.all(YellowSpacing.md),
-      decoration: BoxDecoration(
-        color: Theme.of(context).colorScheme.surface,
-        borderRadius: BorderRadius.circular(YellowSpacing.radiusLg),
-        boxShadow: YellowShadows.sm,
-      ),
+    return AppSurface(
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          CategoryBadge(
-            label: '$count movimenta${count == 1 ? 'ção' : 'ções'} no filtro',
-            tone: BadgeTone.info,
-            icon: Icons.receipt_long_rounded,
+          Row(
+            children: [
+              const AppIconTile(icon: Icons.receipt_long_rounded),
+              const SizedBox(width: YellowSpacing.md),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    const Text('Resumo do período',
+                        style: YellowTypography.bodyBold),
+                    const SizedBox(height: 1),
+                    Text(
+                      '$count movimenta${count == 1 ? 'ção' : 'ções'} no filtro',
+                      style: YellowTypography.caption,
+                    ),
+                  ],
+                ),
+              ),
+              CategoryBadge(
+                label: '$count',
+                tone: BadgeTone.info,
+              ),
+            ],
           ),
           const SizedBox(height: YellowSpacing.md),
           Row(
@@ -302,14 +367,18 @@ class _SummaryCard extends StatelessWidget {
                   label: 'Entradas',
                   value: viewModel.totalInText,
                   color: YellowColors.success,
+                  icon: Icons.south_west_rounded,
+                  tint: YellowColors.success,
                 ),
               ),
-              const SizedBox(width: YellowSpacing.md),
+              const SizedBox(width: YellowSpacing.sm),
               Expanded(
                 child: _SummaryValue(
                   label: 'Saídas',
                   value: viewModel.totalOutText,
                   color: YellowColors.error,
+                  icon: Icons.north_east_rounded,
+                  tint: YellowColors.error,
                 ),
               ),
             ],
@@ -325,21 +394,55 @@ class _SummaryValue extends StatelessWidget {
     required this.label,
     required this.value,
     required this.color,
+    required this.icon,
+    required this.tint,
   });
 
   final String label;
   final String value;
   final Color color;
+  final IconData icon;
+  final Color tint;
 
   @override
   Widget build(BuildContext context) {
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Text(label, style: YellowTypography.caption),
-        const SizedBox(height: YellowSpacing.xxs),
-        Text(value, style: YellowTypography.bodyBold.copyWith(color: color)),
-      ],
+    return Container(
+      padding: const EdgeInsets.all(YellowSpacing.sm + YellowSpacing.xs),
+      decoration: BoxDecoration(
+        color: tint.withValues(alpha: 0.08),
+        borderRadius: BorderRadius.circular(YellowSpacing.radiusMd),
+      ),
+      child: Row(
+        children: [
+          Container(
+            width: 32,
+            height: 32,
+            decoration: BoxDecoration(
+              color: tint.withValues(alpha: 0.14),
+              shape: BoxShape.circle,
+            ),
+            child: Icon(icon, size: 17, color: color),
+          ),
+          const SizedBox(width: YellowSpacing.sm),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(label, style: YellowTypography.caption),
+                const SizedBox(height: 1),
+                FittedBox(
+                  fit: BoxFit.scaleDown,
+                  alignment: Alignment.centerLeft,
+                  child: Text(
+                    value,
+                    style: YellowTypography.bodyBold.copyWith(color: color),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ],
+      ),
     );
   }
 }
@@ -361,56 +464,51 @@ class _TransactionTile extends StatelessWidget {
   Widget build(BuildContext context) {
     final isRecharge = transaction.isRecharge;
     final color = isRecharge ? YellowColors.success : YellowColors.error;
-    return Container(
+    return AppSurface(
       margin: const EdgeInsets.only(bottom: YellowSpacing.sm),
-      decoration: BoxDecoration(
-        color: Theme.of(context).colorScheme.surface,
-        borderRadius: BorderRadius.circular(YellowSpacing.radiusLg),
-        boxShadow: YellowShadows.xs,
-      ),
-      child: Material(
-        color: Colors.transparent,
-        borderRadius: BorderRadius.circular(YellowSpacing.radiusLg),
-        child: InkWell(
-          onTap: onTap,
-          borderRadius: BorderRadius.circular(YellowSpacing.radiusLg),
-          child: Padding(
-            padding: const EdgeInsets.all(YellowSpacing.md),
-            child: Row(
+      onTap: onTap,
+      shadow: false,
+      padding: const EdgeInsets.all(YellowSpacing.sm + YellowSpacing.xs),
+      child: Row(
+        children: [
+          AppIconTile(
+            icon: isRecharge
+                ? Icons.arrow_downward_rounded
+                : Icons.directions_bus_rounded,
+            size: 42,
+            radius: YellowSpacing.radiusMd,
+            background: color.withValues(alpha: 0.12),
+            foreground: color,
+          ),
+          const SizedBox(width: YellowSpacing.md),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                CircleAvatar(
-                  backgroundColor: color.withValues(alpha: 0.12),
-                  child: Icon(
-                    isRecharge
-                        ? Icons.arrow_downward_rounded
-                        : Icons.directions_bus_rounded,
-                    color: color,
-                  ),
-                ),
-                const SizedBox(width: YellowSpacing.md),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(transaction.description,
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: YellowTypography.bodyBold),
-                      Text(dateText, style: YellowTypography.caption),
-                    ],
-                  ),
-                ),
-                const SizedBox(width: YellowSpacing.sm),
-                Text(amountText,
-                    style: YellowTypography.bodyBold.copyWith(color: color)),
-                if (onTap != null) ...[
-                  const SizedBox(width: YellowSpacing.xs),
-                  const Icon(Icons.chevron_right_rounded, size: 18),
-                ],
+                Text(transaction.description,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: YellowTypography.bodyBold),
+                const SizedBox(height: 1),
+                Text(dateText, style: YellowTypography.caption),
               ],
             ),
           ),
-        ),
+          const SizedBox(width: YellowSpacing.sm),
+          Text(amountText,
+              style: YellowTypography.bodyBold.copyWith(color: color)),
+          if (onTap != null) ...[
+            const SizedBox(width: YellowSpacing.xs),
+            Icon(
+              Icons.chevron_right_rounded,
+              size: 18,
+              color: Theme.of(context)
+                  .colorScheme
+                  .onSurface
+                  .withValues(alpha: 0.35),
+            ),
+          ],
+        ],
       ),
     );
   }

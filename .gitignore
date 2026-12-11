@@ -50,6 +50,15 @@ app.*.map.json
 
 # Node/MockServer
 server/node_modules/
+server/coverage/
+server/data/
+.env
+.env.*
+!.env.example
 
 # Ferramentas locais
 devtools_options.yaml
+
+# macOS/Linux extras
+*~
+.Trash-*

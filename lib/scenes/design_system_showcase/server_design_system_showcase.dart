@@ -87,9 +87,11 @@ class ServerDesignSystemShowcaseImpl implements ServerDesignSystemShowcase {
         TypographySample('Title 1', '28 / Bold', YellowTypography.title1),
         TypographySample('Title 2', '22 / Bold', YellowTypography.title2),
         TypographySample('Title 3', '18 / SemiBold', YellowTypography.title3),
-        TypographySample('Body Large', '16 / Regular', YellowTypography.bodyLarge),
+        TypographySample(
+            'Body Large', '16 / Regular', YellowTypography.bodyLarge),
         TypographySample('Body', '14 / Regular', YellowTypography.body),
-        TypographySample('Body Bold', '14 / SemiBold', YellowTypography.bodyBold),
+        TypographySample(
+            'Body Bold', '14 / SemiBold', YellowTypography.bodyBold),
         TypographySample('Caption', '12 / Regular', YellowTypography.caption),
       ],
       shadows: [

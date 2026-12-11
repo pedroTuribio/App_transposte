@@ -1,9 +1,16 @@
 /// Erro de domínio/transporte tratado de forma segura pelo app.
 class AppException implements Exception {
-  const AppException(this.message, {this.statusCode});
+  const AppException(
+    this.message, {
+    this.statusCode,
+    this.isNetwork = false,
+  });
 
   final String message;
   final int? statusCode;
+
+  /// Indica falha de conexão/timeout, para a UI exibir estado offline.
+  final bool isNetwork;
 
   bool get isUnauthorized => statusCode == 401;
 

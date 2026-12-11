@@ -11,6 +11,12 @@ abstract class ServerProfile {
 
   bool get isDarkTheme;
   Future<void> setDarkTheme(bool value);
+
+  bool get isLargeText;
+  Future<void> setLargeText(bool value);
+
+  bool get isHighContrast;
+  Future<void> setHighContrast(bool value);
 }
 
 class ServerProfileImpl implements ServerProfile {
@@ -19,15 +25,21 @@ class ServerProfileImpl implements ServerProfile {
     required AuthRepository authRepository,
     required SessionStorage sessionStorage,
     required ValueNotifier<ThemeMode> themeController,
+    required ValueNotifier<bool> largeTextController,
+    required ValueNotifier<bool> highContrastController,
   })  : _users = userRepository,
         _auth = authRepository,
         _storage = sessionStorage,
-        _theme = themeController;
+        _theme = themeController,
+        _largeText = largeTextController,
+        _highContrast = highContrastController;
 
   final UserRepository _users;
   final AuthRepository _auth;
   final SessionStorage _storage;
   final ValueNotifier<ThemeMode> _theme;
+  final ValueNotifier<bool> _largeText;
+  final ValueNotifier<bool> _highContrast;
 
   @override
   Future<Result<User>> loadUser() async {
@@ -59,5 +71,23 @@ class ServerProfileImpl implements ServerProfile {
   Future<void> setDarkTheme(bool value) async {
     _theme.value = value ? ThemeMode.dark : ThemeMode.light;
     await _storage.saveThemeMode(value ? 'dark' : 'light');
+  }
+
+  @override
+  bool get isLargeText => _largeText.value;
+
+  @override
+  Future<void> setLargeText(bool value) async {
+    _largeText.value = value;
+    await _storage.saveLargeText(value);
+  }
+
+  @override
+  bool get isHighContrast => _highContrast.value;
+
+  @override
+  Future<void> setHighContrast(bool value) async {
+    _highContrast.value = value;
+    await _storage.saveHighContrast(value);
   }
 }

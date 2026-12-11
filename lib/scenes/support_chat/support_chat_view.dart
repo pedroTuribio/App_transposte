@@ -1,6 +1,7 @@
 import 'package:design_system/design_system.dart';
 import 'package:flutter/material.dart';
 
+import '../../app/app_surface.dart';
 import 'server_support_chat.dart';
 import 'support_chat_view_model.dart';
 
@@ -106,17 +107,14 @@ class _SupportChatViewState extends State<SupportChatView> {
               ),
             ),
           ),
-          Container(
-            padding: const EdgeInsets.fromLTRB(
+          AppSurface(
+            margin: const EdgeInsets.fromLTRB(
               YellowSpacing.md,
               YellowSpacing.sm,
               YellowSpacing.md,
               YellowSpacing.md,
             ),
-            decoration: BoxDecoration(
-              color: surface,
-              boxShadow: YellowShadows.sm,
-            ),
+            padding: const EdgeInsets.all(YellowSpacing.md),
             child: Column(
               mainAxisSize: MainAxisSize.min,
               crossAxisAlignment: CrossAxisAlignment.start,
@@ -126,8 +124,8 @@ class _SupportChatViewState extends State<SupportChatView> {
                   children: [
                     for (final suggestion in _suggestions)
                       ActionChip(
-                        label: Text(suggestion,
-                            style: YellowTypography.caption),
+                        label:
+                            Text(suggestion, style: YellowTypography.caption),
                         onPressed: vm.isTyping ? null : () => _send(suggestion),
                       ),
                   ],
@@ -201,10 +199,10 @@ class _MessageBubble extends StatelessWidget {
           borderRadius: BorderRadius.only(
             topLeft: const Radius.circular(YellowSpacing.radiusLg),
             topRight: const Radius.circular(YellowSpacing.radiusLg),
-            bottomLeft:
-                Radius.circular(isUser ? YellowSpacing.radiusLg : YellowSpacing.xs),
-            bottomRight:
-                Radius.circular(isUser ? YellowSpacing.xs : YellowSpacing.radiusLg),
+            bottomLeft: Radius.circular(
+                isUser ? YellowSpacing.radiusLg : YellowSpacing.xs),
+            bottomRight: Radius.circular(
+                isUser ? YellowSpacing.xs : YellowSpacing.radiusLg),
           ),
           boxShadow: isUser ? null : YellowShadows.xs,
         ),

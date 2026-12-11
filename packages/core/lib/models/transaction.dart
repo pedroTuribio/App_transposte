@@ -38,7 +38,9 @@ class Transaction {
     return Transaction(
       id: '${json['id'] ?? ''}',
       description: description.isEmpty
-          ? (type == TransactionType.recharge ? 'Recarga' : 'Passagem de ônibus')
+          ? (type == TransactionType.recharge
+              ? 'Recarga'
+              : 'Passagem de ônibus')
           : description,
       amount: amount.abs(),
       type: type,

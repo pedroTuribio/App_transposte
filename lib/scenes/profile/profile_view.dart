@@ -1,7 +1,9 @@
 import 'package:design_system/design_system.dart';
 import 'package:flutter/material.dart';
 
+import '../../app/app_navigation_bar.dart';
 import '../../app/app_navigator.dart';
+import '../../app/app_surface.dart';
 import 'profile_view_model.dart';
 
 class ProfileView extends StatefulWidget {
@@ -59,7 +61,7 @@ class _ProfileViewState extends State<ProfileView> {
           },
         ),
       ),
-      bottomNavigationBar: YellowNavigationBar(
+      bottomNavigationBar: AppNavigationBar(
         items: appNavItems,
         currentIndex: 1,
         onTap: vm.onTabSelected,
@@ -68,122 +70,144 @@ class _ProfileViewState extends State<ProfileView> {
   }
 
   Widget _buildContent(BuildContext context) {
-    final surface = Theme.of(context).colorScheme.surface;
     return ListView(
-      padding: const EdgeInsets.all(YellowSpacing.lg),
+      padding: const EdgeInsets.fromLTRB(
+        YellowSpacing.lg,
+        YellowSpacing.md,
+        YellowSpacing.lg,
+        YellowSpacing.xl,
+      ),
       children: [
-        Center(
-          child: CircleAvatar(
-            radius: 44,
-            backgroundColor: YellowColors.yellow500,
-            child: Text(vm.initials,
-                style: YellowTypography.title1
-                    .copyWith(color: YellowColors.blue900)),
-          ),
+        _ProfileHero(
+          name: vm.name,
+          initials: vm.initials,
+          cpf: vm.maskedCpf,
         ),
-        const SizedBox(height: YellowSpacing.md),
-        Center(child: Text(vm.name, style: YellowTypography.title2)),
-        const SizedBox(height: YellowSpacing.xs),
-        const Center(child: CategoryBadge(label: 'Aluno · Estudantil')),
         const SizedBox(height: YellowSpacing.lg),
-        Container(
-          decoration: BoxDecoration(
-            color: surface,
-            borderRadius: BorderRadius.circular(YellowSpacing.radiusLg),
-            boxShadow: YellowShadows.sm,
-          ),
+        const AppSectionHeader(
+          title: 'Dados do aluno',
+          subtitle: 'Informações vinculadas ao cartão',
+        ),
+        const SizedBox(height: YellowSpacing.sm),
+        AppSurface(
+          padding: EdgeInsets.zero,
           child: Column(
             children: [
-              _InfoTile(icon: Icons.badge_outlined, label: 'Nome', value: vm.name),
+              _InfoTile(
+                icon: Icons.badge_outlined,
+                label: 'Nome',
+                value: vm.name,
+              ),
               const Divider(height: 1),
               _InfoTile(
-                  icon: Icons.pin_outlined, label: 'CPF', value: vm.maskedCpf),
+                icon: Icons.pin_outlined,
+                label: 'CPF',
+                value: vm.maskedCpf,
+              ),
               const Divider(height: 1),
               _InfoTile(
-                  icon: Icons.school_outlined,
-                  label: 'Matrícula',
-                  value: vm.registration),
+                icon: Icons.school_outlined,
+                label: 'Matrícula',
+                value: vm.registration,
+              ),
               if (vm.email.isNotEmpty) ...[
                 const Divider(height: 1),
                 _InfoTile(
-                    icon: Icons.mail_outline, label: 'E-mail', value: vm.email),
+                  icon: Icons.mail_outline_rounded,
+                  label: 'E-mail',
+                  value: vm.email,
+                ),
               ],
             ],
           ),
         ),
-        const SizedBox(height: YellowSpacing.md),
-        Container(
-          decoration: BoxDecoration(
-            color: surface,
-            borderRadius: BorderRadius.circular(YellowSpacing.radiusLg),
-            boxShadow: YellowShadows.sm,
-          ),
-          child: Material(
-            color: Colors.transparent,
-            borderRadius: BorderRadius.circular(YellowSpacing.radiusLg),
-            child: SwitchListTile(
-              secondary: Icon(vm.isDark
-                  ? Icons.dark_mode_rounded
-                  : Icons.light_mode_rounded),
-              title: const Text('Tema escuro'),
-              subtitle: Text(vm.isDark ? 'Escuro' : 'Claro'),
-              value: vm.isDark,
-              onChanged: vm.toggleTheme,
-              shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(YellowSpacing.radiusLg)),
-            ),
+        const SizedBox(height: YellowSpacing.lg),
+        const AppSectionHeader(
+          title: 'Preferências',
+          subtitle: 'Aparência e acessibilidade',
+        ),
+        const SizedBox(height: YellowSpacing.sm),
+        AppSurface(
+          padding: EdgeInsets.zero,
+          child: Column(
+            children: [
+              SwitchListTile(
+                secondary: AppIconTile(
+                  icon: vm.isDark
+                      ? Icons.dark_mode_rounded
+                      : Icons.light_mode_rounded,
+                  size: 38,
+                ),
+                title: const Text('Tema escuro'),
+                subtitle: Text(vm.isDark ? 'Escuro' : 'Claro'),
+                value: vm.isDark,
+                onChanged: vm.toggleTheme,
+                shape: const RoundedRectangleBorder(
+                  borderRadius: BorderRadius.all(
+                    Radius.circular(YellowSpacing.radiusXl),
+                  ),
+                ),
+              ),
+              const Divider(height: 1),
+              SwitchListTile(
+                secondary: const AppIconTile(
+                  icon: Icons.text_fields_rounded,
+                  size: 38,
+                ),
+                title: const Text('Fonte ampliada'),
+                subtitle: const Text('Aumenta o tamanho dos textos'),
+                value: vm.isLargeText,
+                onChanged: vm.toggleLargeText,
+                shape: const RoundedRectangleBorder(
+                  borderRadius: BorderRadius.all(
+                    Radius.circular(YellowSpacing.radiusXl),
+                  ),
+                ),
+              ),
+              const Divider(height: 1),
+              SwitchListTile(
+                secondary: const AppIconTile(
+                  icon: Icons.contrast_rounded,
+                  size: 38,
+                ),
+                title: const Text('Alto contraste'),
+                subtitle:
+                    const Text('Reforça cores e bordas para melhor leitura'),
+                value: vm.isHighContrast,
+                onChanged: vm.toggleHighContrast,
+                shape: const RoundedRectangleBorder(
+                  borderRadius: BorderRadius.all(
+                    Radius.circular(YellowSpacing.radiusXl),
+                  ),
+                ),
+              ),
+            ],
           ),
         ),
-        const SizedBox(height: YellowSpacing.md),
-        Container(
-          decoration: BoxDecoration(
-            color: surface,
-            borderRadius: BorderRadius.circular(YellowSpacing.radiusLg),
-            boxShadow: YellowShadows.sm,
-          ),
-          child: Material(
-            color: Colors.transparent,
-            borderRadius: BorderRadius.circular(YellowSpacing.radiusLg),
-            child: ListTile(
-              leading: CircleAvatar(
-                backgroundColor: YellowColors.yellow100,
-                child: const Icon(Icons.lock_outline_rounded,
-                    color: YellowColors.orange600),
-              ),
-              title: const Text('Criar nova senha',
-                  style: YellowTypography.bodyBold),
-              subtitle: const Text('Atualize o acesso da sua conta'),
-              trailing: const Icon(Icons.chevron_right_rounded),
-              onTap: () => _showNewPasswordSheet(context),
-              shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(YellowSpacing.radiusLg)),
-            ),
-          ),
+        const SizedBox(height: YellowSpacing.lg),
+        const AppSectionHeader(
+          title: 'Conta e suporte',
+          subtitle: 'Segurança e atendimento',
         ),
-        const SizedBox(height: YellowSpacing.md),
-        Container(
-          decoration: BoxDecoration(
-            color: surface,
-            borderRadius: BorderRadius.circular(YellowSpacing.radiusLg),
-            boxShadow: YellowShadows.sm,
-          ),
-          child: Material(
-            color: Colors.transparent,
-            borderRadius: BorderRadius.circular(YellowSpacing.radiusLg),
-            child: ListTile(
-              leading: CircleAvatar(
-                backgroundColor: YellowColors.yellow100,
-                child: const Icon(Icons.help_outline_rounded,
-                    color: YellowColors.orange600),
+        const SizedBox(height: YellowSpacing.sm),
+        AppSurface(
+          padding: EdgeInsets.zero,
+          child: Column(
+            children: [
+              _ProfileActionTile(
+                icon: Icons.lock_outline_rounded,
+                title: 'Criar nova senha',
+                subtitle: 'Atualize o acesso da sua conta',
+                onTap: () => _showNewPasswordSheet(context),
               ),
-              title: const Text('Ajuda e suporte',
-                  style: YellowTypography.bodyBold),
-              subtitle: const Text('FAQ e chamados simulados'),
-              trailing: const Icon(Icons.chevron_right_rounded),
-              onTap: vm.openSupport,
-              shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(YellowSpacing.radiusLg)),
-            ),
+              const Divider(height: 1),
+              _ProfileActionTile(
+                icon: Icons.help_outline_rounded,
+                title: 'Ajuda e suporte',
+                subtitle: 'FAQ e chamados simulados',
+                onTap: vm.openSupport,
+              ),
+            ],
           ),
         ),
         const SizedBox(height: YellowSpacing.xl),
@@ -205,8 +229,8 @@ class _ProfileViewState extends State<ProfileView> {
       isScrollControlled: true,
       backgroundColor: Theme.of(context).colorScheme.surface,
       shape: const RoundedRectangleBorder(
-        borderRadius: BorderRadius.vertical(
-            top: Radius.circular(YellowSpacing.radiusLg)),
+        borderRadius:
+            BorderRadius.vertical(top: Radius.circular(YellowSpacing.radiusLg)),
       ),
       builder: (_) => _NewPasswordSheet(
         viewModel: vm,
@@ -247,8 +271,8 @@ class _NewPasswordSheetState extends State<_NewPasswordSheet> {
   Future<void> _submit() async {
     final password = _newPasswordController.text;
     final passwordError = widget.viewModel.validateNewPassword(password);
-    final confirmError = widget.viewModel.validateConfirmation(
-        _confirmationController.text, password);
+    final confirmError = widget.viewModel
+        .validateConfirmation(_confirmationController.text, password);
     setState(() {
       _newPasswordError = passwordError;
       _confirmationError = confirmError;
@@ -306,8 +330,8 @@ class _NewPasswordSheetState extends State<_NewPasswordSheet> {
               onChanged: (value) {
                 vm.clearPasswordFormError();
                 if (_newPasswordError != null) {
-                  setState(() =>
-                      _newPasswordError = vm.validateNewPassword(value));
+                  setState(
+                      () => _newPasswordError = vm.validateNewPassword(value));
                 }
               },
             ),
@@ -362,8 +386,143 @@ class _NewPasswordSheetState extends State<_NewPasswordSheet> {
   }
 }
 
+class _ProfileHero extends StatelessWidget {
+  const _ProfileHero({
+    required this.name,
+    required this.initials,
+    required this.cpf,
+  });
+
+  final String name;
+  final String initials;
+  final String cpf;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      decoration: BoxDecoration(
+        gradient: const LinearGradient(
+          colors: [YellowColors.blue900, YellowColors.blue700],
+          begin: Alignment.topLeft,
+          end: Alignment.bottomRight,
+        ),
+        borderRadius: BorderRadius.circular(YellowSpacing.radiusXl),
+        boxShadow: YellowShadows.lg,
+      ),
+      child: ClipRRect(
+        borderRadius: BorderRadius.circular(YellowSpacing.radiusXl),
+        child: Stack(
+          children: [
+            Positioned(
+              right: -36,
+              top: -46,
+              child: Container(
+                width: 150,
+                height: 150,
+                decoration: BoxDecoration(
+                  shape: BoxShape.circle,
+                  color: YellowColors.yellow500.withValues(alpha: 0.16),
+                ),
+              ),
+            ),
+            Positioned(
+              right: 28,
+              bottom: -30,
+              child: Container(
+                width: 92,
+                height: 92,
+                decoration: BoxDecoration(
+                  shape: BoxShape.circle,
+                  color: YellowColors.orange500.withValues(alpha: 0.12),
+                ),
+              ),
+            ),
+            Padding(
+              padding: const EdgeInsets.all(YellowSpacing.lg),
+              child: Row(
+                children: [
+                  Container(
+                    width: 72,
+                    height: 72,
+                    alignment: Alignment.center,
+                    decoration: BoxDecoration(
+                      color: YellowColors.yellow500,
+                      shape: BoxShape.circle,
+                      border: Border.all(
+                        color: YellowColors.neutral0.withValues(alpha: 0.18),
+                        width: 3,
+                      ),
+                    ),
+                    child: Text(
+                      initials,
+                      style: YellowTypography.title2.copyWith(
+                        color: YellowColors.blue900,
+                        fontWeight: FontWeight.w800,
+                      ),
+                    ),
+                  ),
+                  const SizedBox(width: YellowSpacing.md),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          name,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: YellowTypography.title2.copyWith(
+                            color: YellowColors.neutral0,
+                          ),
+                        ),
+                        const SizedBox(height: YellowSpacing.xs),
+                        Container(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: YellowSpacing.sm,
+                            vertical: 3,
+                          ),
+                          decoration: BoxDecoration(
+                            color:
+                                YellowColors.yellow500.withValues(alpha: 0.16),
+                            borderRadius: BorderRadius.circular(
+                              YellowSpacing.radiusPill,
+                            ),
+                            border: Border.all(
+                              color: YellowColors.yellow500
+                                  .withValues(alpha: 0.36),
+                            ),
+                          ),
+                          child: Text(
+                            'Aluno · Estudantil',
+                            style: YellowTypography.caption.copyWith(
+                              color: YellowColors.yellow500,
+                              fontWeight: FontWeight.w700,
+                            ),
+                          ),
+                        ),
+                        const SizedBox(height: YellowSpacing.sm),
+                        Text(
+                          cpf,
+                          style: YellowTypography.caption.copyWith(
+                            color:
+                                YellowColors.neutral0.withValues(alpha: 0.62),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
 class _InfoTile extends StatelessWidget {
-  const _InfoTile({required this.icon, required this.label, required this.value});
+  const _InfoTile(
+      {required this.icon, required this.label, required this.value});
 
   final IconData icon;
   final String label;
@@ -371,10 +530,62 @@ class _InfoTile extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    return Padding(
+      padding: const EdgeInsets.symmetric(
+        horizontal: YellowSpacing.md,
+        vertical: YellowSpacing.sm + YellowSpacing.xs,
+      ),
+      child: Row(
+        children: [
+          AppIconTile(icon: icon, size: 38),
+          const SizedBox(width: YellowSpacing.md),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(label, style: YellowTypography.caption),
+                const SizedBox(height: 1),
+                Text(
+                  value,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: YellowTypography.bodyBold,
+                ),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _ProfileActionTile extends StatelessWidget {
+  const _ProfileActionTile({
+    required this.icon,
+    required this.title,
+    required this.subtitle,
+    required this.onTap,
+  });
+
+  final IconData icon;
+  final String title;
+  final String subtitle;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
     return ListTile(
-      leading: Icon(icon),
-      title: Text(label, style: YellowTypography.caption),
-      subtitle: Text(value, style: YellowTypography.bodyLarge),
+      leading: AppIconTile(icon: icon, size: 38),
+      title: Text(title, style: YellowTypography.bodyBold),
+      subtitle: Text(subtitle),
+      trailing: const Icon(Icons.chevron_right_rounded),
+      onTap: onTap,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.all(
+          Radius.circular(YellowSpacing.radiusXl),
+        ),
+      ),
     );
   }
 }

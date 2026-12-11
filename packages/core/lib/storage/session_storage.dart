@@ -8,4 +8,9 @@ abstract class SessionStorage {
   Future<String?> readToken();
   Future<String?> readThemeMode();
   Future<void> saveThemeMode(String mode);
+
+  Future<bool> readLargeText();
+  Future<void> saveLargeText(bool value);
+  Future<bool> readHighContrast();
+  Future<void> saveHighContrast(bool value);
 }

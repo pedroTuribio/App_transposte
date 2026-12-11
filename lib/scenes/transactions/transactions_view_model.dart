@@ -62,11 +62,14 @@ class TransactionsViewModel extends ChangeNotifier {
 
   int get resultCount => _visible.length;
 
+  List<Transaction> get visibleTransactions => List.unmodifiable(_visible);
+
   double get totalIn =>
       _visible.where((t) => t.isRecharge).fold(0.0, (sum, t) => sum + t.amount);
 
-  double get totalOut =>
-      _visible.where((t) => !t.isRecharge).fold(0.0, (sum, t) => sum + t.amount);
+  double get totalOut => _visible
+      .where((t) => !t.isRecharge)
+      .fold(0.0, (sum, t) => sum + t.amount);
 
   String get totalInText => BrFormat.currency(totalIn);
   String get totalOutText => BrFormat.currency(totalOut);

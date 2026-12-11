@@ -37,14 +37,18 @@ class ApiClient {
     required SessionStorage storage,
     http.Client? httpClient,
     this.timeout = const Duration(seconds: 15),
-  }) : _client = BearerTokenClient(
+  })  : _storage = storage,
+        _client = BearerTokenClient(
           inner: httpClient ?? http.Client(),
           tokenProvider: storage.readToken,
         );
 
   final String baseUrl;
   final Duration timeout;
+  final SessionStorage _storage;
   final BearerTokenClient _client;
+  Future<bool>? _refreshing;
+  int _tokenVersion = 0;
 
   Uri _uri(String path, [Map<String, String>? query]) {
     final base = baseUrl.endsWith('/')
@@ -54,19 +58,37 @@ class ApiClient {
   }
 
   Future<Result<dynamic>> get(String path, {Map<String, String>? query}) =>
-      _execute(() => _client.get(_uri(path, query)));
+      _execute(path, () => _client.get(_uri(path, query)));
 
   Future<Result<dynamic>> post(String path, {Map<String, dynamic>? body}) =>
-      _execute(() => _client.post(
-            _uri(path),
-            headers: const {'Content-Type': 'application/json'},
-            body: jsonEncode(body ?? <String, dynamic>{}),
-          ));
+      _execute(
+        path,
+        () => _client.post(
+          _uri(path),
+          headers: const {'Content-Type': 'application/json'},
+          body: jsonEncode(body ?? <String, dynamic>{}),
+        ),
+      );
 
   Future<Result<dynamic>> _execute(
-      Future<http.Response> Function() request) async {
+    String path,
+    Future<http.Response> Function() request, {
+    bool canRefresh = true,
+  }) async {
     try {
+      final tokenVersion = _tokenVersion;
       final response = await request().timeout(timeout);
+
+      if (response.statusCode == 401 && canRefresh && _allowsRefresh(path)) {
+        // Outra requisição pode já ter renovado o token enquanto esta
+        // aguardava resposta; nesse caso basta repetir a requisição.
+        final refreshed =
+            _tokenVersion != tokenVersion || await _refreshSession();
+        if (refreshed) {
+          return await _execute(path, request, canRefresh: false);
+        }
+      }
+
       final decoded = _decode(response);
       if (response.statusCode >= 200 && response.statusCode < 300) {
         return Success<dynamic>(decoded);
@@ -76,14 +98,66 @@ class ApiClient {
         statusCode: response.statusCode,
       ));
     } on TimeoutException {
-      return const Failure<dynamic>(
-          AppException('Tempo esgotado. Verifique sua conexão.'));
+      return const Failure<dynamic>(AppException(
+        'Tempo esgotado. Verifique sua conexão.',
+        isNetwork: true,
+      ));
     } on http.ClientException {
-      return Failure<dynamic>(
-          AppException('Não foi possível conectar ao servidor ($baseUrl).'));
+      return Failure<dynamic>(AppException(
+        'Não foi possível conectar ao servidor ($baseUrl).',
+        isNetwork: true,
+      ));
     } catch (_) {
       return const Failure<dynamic>(
           AppException('Ocorreu um erro inesperado.'));
+    }
+  }
+
+  bool _allowsRefresh(String path) =>
+      !path.startsWith('/auth/login') &&
+      !path.startsWith('/auth/register') &&
+      !path.startsWith('/auth/refresh');
+
+  /// Garante uma única renovação simultânea para várias requisições 401.
+  Future<bool> _refreshSession() {
+    final pending = _refreshing;
+    if (pending != null) return pending;
+
+    final future = _performRefresh();
+    _refreshing = future;
+    return future.whenComplete(() => _refreshing = null);
+  }
+
+  Future<bool> _performRefresh() async {
+    final session = await _storage.readSession();
+    final refreshToken = session?.refreshToken ?? '';
+    if (session == null || refreshToken.isEmpty) return false;
+
+    try {
+      final response = await _client
+          .post(
+            _uri('/auth/refresh'),
+            headers: const {'Content-Type': 'application/json'},
+            body: jsonEncode({'refreshToken': refreshToken}),
+          )
+          .timeout(timeout);
+      if (response.statusCode != 200) return false;
+
+      final data = _decode(response);
+      if (data is! Map<String, dynamic>) return false;
+
+      final token = '${data['token'] ?? data['access_token'] ?? ''}';
+      final nextRefresh =
+          '${data['refreshToken'] ?? data['refresh_token'] ?? ''}';
+      if (token.isEmpty || nextRefresh.isEmpty) return false;
+
+      await _storage.saveSession(
+        session.copyWith(token: token, refreshToken: nextRefresh),
+      );
+      _tokenVersion++;
+      return true;
+    } catch (_) {
+      return false;
     }
   }
 

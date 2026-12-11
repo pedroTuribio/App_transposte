@@ -34,9 +34,8 @@ class LoginViewModel extends ChangeNotifier {
       ? 'Cadastre-se com o CPF do aluno para consultar seu cartão.'
       : 'Entre com o CPF do aluno para ver o saldo do seu cartão.';
   String get submitLabel => isRegister ? 'Cadastrar e entrar' : 'Entrar';
-  String get toggleLabel => isRegister
-      ? 'Já tenho conta — Entrar'
-      : 'Primeiro acesso / Cadastrar';
+  String get toggleLabel =>
+      isRegister ? 'Já tenho conta — Entrar' : 'Primeiro acesso / Cadastrar';
 
   String? get nameError {
     if (!_submitted || !isRegister) return null;
@@ -52,7 +51,9 @@ class LoginViewModel extends ChangeNotifier {
   String? get passwordError {
     if (!_submitted) return null;
     if (_password.isEmpty) return 'Informe a senha.';
-    return _password.length < 6 ? 'A senha deve ter ao menos 6 caracteres.' : null;
+    return _password.length < 6
+        ? 'A senha deve ter ao menos 6 caracteres.'
+        : null;
   }
 
   void onNameChanged(String value) {

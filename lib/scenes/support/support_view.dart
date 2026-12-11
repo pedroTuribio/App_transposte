@@ -2,6 +2,7 @@ import 'package:design_system/design_system.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
+import '../../app/app_surface.dart';
 import 'support_view_model.dart';
 import 'ticket.dart';
 
@@ -54,19 +55,15 @@ class _SupportViewState extends State<SupportView> {
           builder: (context, _) => ListView(
             padding: const EdgeInsets.all(YellowSpacing.lg),
             children: [
-              Container(
-                padding: const EdgeInsets.all(YellowSpacing.md),
-                decoration: BoxDecoration(
-                  color: Theme.of(context).colorScheme.surface,
-                  borderRadius: BorderRadius.circular(YellowSpacing.radiusLg),
-                  boxShadow: YellowShadows.sm,
-                ),
+              AppSurface(
                 child: Row(
                   children: [
-                    CircleAvatar(
-                      backgroundColor: YellowColors.yellow500,
-                      child: const Icon(Icons.support_agent_rounded,
-                          color: YellowColors.blue900),
+                    const AppIconTile(
+                      icon: Icons.support_agent_rounded,
+                      size: 46,
+                      radius: YellowSpacing.radiusPill,
+                      background: YellowColors.yellow500,
+                      foreground: YellowColors.blue900,
                     ),
                     const SizedBox(width: YellowSpacing.md),
                     Expanded(
@@ -78,7 +75,12 @@ class _SupportViewState extends State<SupportView> {
                           const SizedBox(height: YellowSpacing.xxs),
                           Text(
                             'Escolha o assunto e descreva o que aconteceu.',
-                            style: YellowTypography.caption,
+                            style: YellowTypography.caption.copyWith(
+                              color: Theme.of(context)
+                                  .colorScheme
+                                  .onSurface
+                                  .withValues(alpha: 0.62),
+                            ),
                           ),
                         ],
                       ),
@@ -130,13 +132,8 @@ class _SupportViewState extends State<SupportView> {
               ),
               if (vm.lastTicket != null) ...[
                 const SizedBox(height: YellowSpacing.md),
-                Container(
-                  padding: const EdgeInsets.all(YellowSpacing.md),
-                  decoration: BoxDecoration(
-                    color: Theme.of(context).colorScheme.surface,
-                    borderRadius: BorderRadius.circular(YellowSpacing.radiusLg),
-                    boxShadow: YellowShadows.xs,
-                  ),
+                AppSurface(
+                  shadow: false,
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [
@@ -180,8 +177,10 @@ class _SupportViewState extends State<SupportView> {
               Row(
                 children: [
                   const Expanded(
-                    child:
-                        Text('Meus chamados', style: YellowTypography.title3),
+                    child: AppSectionHeader(
+                      title: 'Meus chamados',
+                      subtitle: 'Acompanhe os atendimentos abertos',
+                    ),
                   ),
                   if (vm.tickets.isNotEmpty)
                     CategoryBadge(
@@ -217,36 +216,33 @@ class _SupportViewState extends State<SupportView> {
                   const SizedBox(height: YellowSpacing.sm),
                 ],
               const SizedBox(height: YellowSpacing.lg),
-              const Text('Perguntas frequentes',
-                  style: YellowTypography.title3),
+              const AppSectionHeader(
+                title: 'Perguntas frequentes',
+                subtitle: 'Respostas rápidas para as dúvidas mais comuns',
+              ),
               const SizedBox(height: YellowSpacing.sm),
               for (final item in vm.faq)
-                Container(
+                AppSurface(
                   margin: const EdgeInsets.only(bottom: YellowSpacing.sm),
-                  decoration: BoxDecoration(
-                    color: Theme.of(context).colorScheme.surface,
-                    borderRadius: BorderRadius.circular(YellowSpacing.radiusLg),
-                    boxShadow: YellowShadows.xs,
-                  ),
-                  child: Material(
-                    color: Colors.transparent,
-                    child: ExpansionTile(
-                      title:
-                          Text(item.question, style: YellowTypography.bodyBold),
-                      iconColor: YellowColors.orange600,
-                      children: [
-                        Padding(
-                          padding: const EdgeInsets.fromLTRB(
-                            YellowSpacing.md,
-                            0,
-                            YellowSpacing.md,
-                            YellowSpacing.md,
-                          ),
-                          child:
-                              Text(item.answer, style: YellowTypography.body),
+                  padding: EdgeInsets.zero,
+                  shadow: false,
+                  child: ExpansionTile(
+                    title:
+                        Text(item.question, style: YellowTypography.bodyBold),
+                    iconColor: YellowColors.orange600,
+                    shape: const Border(),
+                    collapsedShape: const Border(),
+                    children: [
+                      Padding(
+                        padding: const EdgeInsets.fromLTRB(
+                          YellowSpacing.md,
+                          0,
+                          YellowSpacing.md,
+                          YellowSpacing.md,
                         ),
-                      ],
-                    ),
+                        child: Text(item.answer, style: YellowTypography.body),
+                      ),
+                    ],
                   ),
                 ),
               const SizedBox(height: YellowSpacing.md),
@@ -291,13 +287,8 @@ class _TicketCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Container(
-      padding: const EdgeInsets.all(YellowSpacing.md),
-      decoration: BoxDecoration(
-        color: Theme.of(context).colorScheme.surface,
-        borderRadius: BorderRadius.circular(YellowSpacing.radiusLg),
-        boxShadow: YellowShadows.xs,
-      ),
+    return AppSurface(
+      shadow: false,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [

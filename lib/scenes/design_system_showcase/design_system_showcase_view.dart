@@ -1,6 +1,7 @@
 import 'package:design_system/design_system.dart';
 import 'package:flutter/material.dart';
 
+import '../../app/app_navigation_bar.dart';
 import '../../app/app_navigator.dart';
 import 'design_system_showcase_view_model.dart';
 import 'server_design_system_showcase.dart';
@@ -144,7 +145,7 @@ class _DesignSystemShowcaseViewState extends State<DesignSystemShowcaseView> {
           },
         ),
       ),
-      bottomNavigationBar: YellowNavigationBar(
+      bottomNavigationBar: AppNavigationBar(
         items: appNavItems,
         currentIndex: 2,
         onTap: vm.onTabSelected,

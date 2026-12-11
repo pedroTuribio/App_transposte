@@ -18,7 +18,13 @@ class AuthRepository {
       final token =
           '${map['token'] ?? map['access_token'] ?? map['jwt'] ?? ''}';
       if (token.isEmpty) throw const FormatException('token ausente');
-      return AuthSession(token: token, email: email);
+      final refreshToken =
+          '${map['refreshToken'] ?? map['refresh_token'] ?? ''}';
+      return AuthSession(
+        token: token,
+        email: email,
+        refreshToken: refreshToken,
+      );
     });
   }
 

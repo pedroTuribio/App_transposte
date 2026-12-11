@@ -15,6 +15,8 @@ class ProfileFactory {
       authRepository: dependencies.authRepository,
       sessionStorage: dependencies.sessionStorage,
       themeController: dependencies.themeController,
+      largeTextController: dependencies.largeTextController,
+      highContrastController: dependencies.highContrastController,
     );
     const coordinator = ProfileCoordinator();
     final viewModel =

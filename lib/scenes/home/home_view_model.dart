@@ -19,11 +19,15 @@ class HomeViewModel extends ChangeNotifier {
 
   HomeStatus _status = HomeStatus.loading;
   String? _errorMessage;
+  String? _refreshError;
   String? _transactionsError;
   Summary? _summary;
   List<Transaction> _all = const [];
   DateTime? _selectedMonth;
   bool _isRecharging = false;
+  bool _isRefreshing = false;
+  bool _isOffline = false;
+  DateTime? _lastUpdatedAt;
 
   static const List<double> rechargePresets = [10, 20, 50, 100];
   static const List<String> rechargeMethods = [
@@ -37,10 +41,14 @@ class HomeViewModel extends ChangeNotifier {
 
   HomeStatus get status => _status;
   String? get errorMessage => _errorMessage;
+  String? get refreshError => _refreshError;
   String? get transactionsError => _transactionsError;
   Summary? get summary => _summary;
   DateTime? get selectedMonth => _selectedMonth;
   bool get isRecharging => _isRecharging;
+  bool get isRefreshing => _isRefreshing;
+  bool get isOffline => _isOffline;
+  DateTime? get lastUpdatedAt => _lastUpdatedAt;
 
   String get balanceText => BrFormat.currency(_summary?.balance.amount ?? 0);
   String get greetingName {
@@ -69,6 +77,83 @@ class HomeViewModel extends ChangeNotifier {
 
   String formatDate(Transaction t) => BrFormat.dateTime(t.date);
 
+  static const double _fallbackFare = 5.0;
+  static const int _historyDays = 30;
+
+  List<Transaction> get _trips =>
+      _all.where((t) => !t.isRecharge && t.amount > 0).toList();
+
+  double get averageFare {
+    final trips = _trips;
+    if (trips.isEmpty) return _fallbackFare;
+    final total = trips.fold(0.0, (sum, t) => sum + t.amount);
+    return total / trips.length;
+  }
+
+  double get _recentTripSpend {
+    final cutoff = DateTime.now().subtract(const Duration(days: _historyDays));
+    return _trips
+        .where((t) => t.date.isAfter(cutoff))
+        .fold(0.0, (sum, t) => sum + t.amount);
+  }
+
+  double get averageDailySpend =>
+      _recentTripSpend > 0 ? _recentTripSpend / _historyDays : 0;
+
+  int get estimatedTrips {
+    final balance = _summary?.balance.amount ?? 0;
+    if (averageFare <= 0) return 0;
+    return (balance / averageFare).floor();
+  }
+
+  int? get estimatedDays {
+    final daily = averageDailySpend;
+    if (daily <= 0) return null;
+    final balance = _summary?.balance.amount ?? 0;
+    return (balance / daily).floor();
+  }
+
+  bool get isLowBalance => estimatedTrips <= 5;
+
+  bool get shouldSuggestRecharge =>
+      isLowBalance || (estimatedDays != null && estimatedDays! <= 7);
+
+  double get suggestedRecharge {
+    final balance = _summary?.balance.amount ?? 0;
+    final target =
+        averageDailySpend > 0 ? averageDailySpend * 7 : averageFare * 10;
+    final needed = target - balance;
+    for (final preset in rechargePresets) {
+      if (preset >= needed) return preset;
+    }
+    return rechargePresets.last;
+  }
+
+  String get plannerHeadline => '≈ $estimatedTrips passagens';
+
+  String get plannerSubtitle {
+    if (estimatedTrips == 0) {
+      return 'Saldo insuficiente para uma passagem.';
+    }
+    final days = estimatedDays;
+    if (days == null) return 'Sem histórico recente de passagens.';
+    if (days >= 30) return 'Saldo suficiente para mais de um mês.';
+    if (days <= 0) return 'O saldo pode acabar hoje.';
+    return 'Dá para cerca de $days ${days == 1 ? 'dia' : 'dias'}.';
+  }
+
+  String get lowBalanceMessage {
+    final days = estimatedDays;
+    if (days == null || days > 7) {
+      return 'Restam apenas $estimatedTrips '
+          '${estimatedTrips == 1 ? 'passagem' : 'passagens'} no seu saldo.';
+    }
+    if (days <= 1) {
+      return 'Seu saldo cobre menos de um dia de uso.';
+    }
+    return 'Seu saldo pode acabar em cerca de $days dias.';
+  }
+
   Future<void> load() => _load(showLoading: true);
 
   Future<void> refresh() => _load(showLoading: false);
@@ -76,8 +161,16 @@ class HomeViewModel extends ChangeNotifier {
   Future<void> _load({required bool showLoading}) async {
     if (showLoading) {
       _status = HomeStatus.loading;
+      _errorMessage = null;
+      _refreshError = null;
+      _isOffline = false;
+      notifyListeners();
+    } else {
+      if (_isRefreshing) return;
+      _isRefreshing = true;
       notifyListeners();
     }
+
     final summaryFuture = _server.loadSummary();
     final transactionsFuture = _server.loadTransactions();
     final summaryResult = await summaryFuture;
@@ -86,23 +179,36 @@ class HomeViewModel extends ChangeNotifier {
     final expired = summaryResult.errorOrNull?.isUnauthorized == true ||
         transactionsResult.errorOrNull?.isUnauthorized == true;
     if (expired) {
+      _isRefreshing = false;
       await _server.clearSession();
       _coordinator.goToLogin();
       return;
     }
 
+    _isRefreshing = false;
+
     if (summaryResult.isFailure) {
-      _status = HomeStatus.error;
-      _errorMessage =
-          summaryResult.errorOrNull?.message ?? 'Erro ao carregar saldo';
+      final error = summaryResult.errorOrNull;
+      final message = error?.message ?? 'Erro ao carregar saldo';
+      _isOffline = error?.isNetwork ?? false;
+      if (showLoading || _summary == null) {
+        _status = HomeStatus.error;
+        _errorMessage = message;
+      } else {
+        _refreshError = message;
+      }
       notifyListeners();
       return;
     }
 
     _summary = summaryResult.dataOrNull;
     _all = transactionsResult.dataOrNull ?? const [];
-    _transactionsError = transactionsResult.errorOrNull?.message;
+    final transactionsError = transactionsResult.errorOrNull;
+    _transactionsError = transactionsError?.message;
+    _isOffline = transactionsError?.isNetwork ?? false;
     _errorMessage = null;
+    _refreshError = null;
+    _lastUpdatedAt = DateTime.now();
     _status = HomeStatus.ready;
     notifyListeners();
   }

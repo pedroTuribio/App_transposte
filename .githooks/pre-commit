@@ -1,0 +1,15 @@
+#!/usr/bin/env sh
+set -eu
+
+staged_dart=$(git diff --cached --name-only --diff-filter=ACM -- '*.dart')
+if [ -n "$staged_dart" ]; then
+  echo "→ dart format (arquivos staged)"
+  dart format $staged_dart
+  git add $staged_dart
+fi
+
+staged_server=$(git diff --cached --name-only --diff-filter=ACM -- 'server/*.js' 'server/*.json')
+if [ -n "$staged_server" ]; then
+  echo "→ lint do MockServer"
+  (cd server && npm run lint)
+fi

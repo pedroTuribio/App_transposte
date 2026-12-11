@@ -10,8 +10,7 @@ class DesignSystemShowcaseFactory {
   const DesignSystemShowcaseFactory._();
 
   static Widget make(AppDependencies dependencies) {
-    const ServerDesignSystemShowcase server =
-        ServerDesignSystemShowcaseImpl();
+    const ServerDesignSystemShowcase server = ServerDesignSystemShowcaseImpl();
     const coordinator = DesignSystemShowcaseCoordinator();
     final viewModel = DesignSystemShowcaseViewModel(
       server: server,

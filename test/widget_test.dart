@@ -3,6 +3,7 @@ import 'package:design_system/design_system.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:meu_transporte_app/app/app_navigator.dart';
+import 'package:meu_transporte_app/app/receipt_share.dart';
 import 'package:meu_transporte_app/scenes/design_system_showcase/design_system_showcase_coordinator.dart';
 import 'package:meu_transporte_app/scenes/design_system_showcase/design_system_showcase_view.dart';
 import 'package:meu_transporte_app/scenes/design_system_showcase/design_system_showcase_view_model.dart';
@@ -122,6 +123,8 @@ class _FakeServerTransactions implements ServerTransactions {
 class _FakeServerProfile implements ServerProfile {
   String? savedPassword;
   bool shouldFail = false;
+  bool largeText = false;
+  bool highContrast = false;
 
   @override
   Future<Result<User>> loadUser() async => const Success(
@@ -151,6 +154,18 @@ class _FakeServerProfile implements ServerProfile {
 
   @override
   Future<void> setDarkTheme(bool value) async {}
+
+  @override
+  bool get isLargeText => largeText;
+
+  @override
+  Future<void> setLargeText(bool value) async => largeText = value;
+
+  @override
+  bool get isHighContrast => highContrast;
+
+  @override
+  Future<void> setHighContrast(bool value) async => highContrast = value;
 }
 
 class _FakeServerSupport implements ServerSupport {
@@ -223,6 +238,121 @@ void main() {
     expect(vm.transactions.first.isRecharge, isTrue);
   });
 
+  test('Planejador de saldo estima passagens e sugere recarga', () async {
+    final server = _FakeServerHome()
+      ..balance = 12
+      ..items.addAll([
+        Transaction(
+          id: '90',
+          description: 'Passagem - Linha 101',
+          amount: 5,
+          type: TransactionType.trip,
+          date: DateTime.now(),
+        ),
+        Transaction(
+          id: '91',
+          description: 'Passagem - Linha 204',
+          amount: 5,
+          type: TransactionType.trip,
+          date: DateTime.now().subtract(const Duration(days: 2)),
+        ),
+      ]);
+    final vm = HomeViewModel(
+      server: server,
+      coordinator: const HomeCoordinator(),
+    );
+    await vm.load();
+
+    expect(vm.averageFare, closeTo(5, 0.001));
+    expect(vm.estimatedTrips, 2);
+    expect(vm.isLowBalance, isTrue);
+    expect(vm.shouldSuggestRecharge, isTrue);
+    expect(vm.suggestedRecharge, greaterThan(0));
+    expect(vm.plannerHeadline, '≈ 2 passagens');
+    expect(vm.lowBalanceMessage, contains('passagens'));
+  });
+
+  testWidgets('Home mostra alerta de saldo baixo e abre recarga sugerida',
+      (tester) async {
+    final server = _FakeServerHome()
+      ..balance = 12
+      ..items.addAll([
+        Transaction(
+          id: '90',
+          description: 'Passagem - Linha 101',
+          amount: 5,
+          type: TransactionType.trip,
+          date: DateTime.now(),
+        ),
+      ]);
+    final vm = HomeViewModel(
+      server: server,
+      coordinator: const HomeCoordinator(),
+    );
+
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: YellowTheme.light,
+        home: HomeView(viewModel: vm),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    await tester.scrollUntilVisible(
+      find.text('Planejador de saldo'),
+      250,
+      scrollable: find.byType(Scrollable).first,
+    );
+    await tester.pumpAndSettle();
+
+    expect(find.text('Planejador de saldo'), findsOneWidget);
+    expect(find.text('Saldo baixo', skipOffstage: false), findsWidgets);
+    final rechargeNow = find.text('Recarregar agora', skipOffstage: false);
+    expect(rechargeNow, findsOneWidget);
+
+    await tester.ensureVisible(rechargeNow);
+    await tester.pumpAndSettle();
+    await tester.tap(rechargeNow);
+    await tester.pumpAndSettle();
+
+    expect(find.text('Recarregar cartão'), findsOneWidget);
+    expect(find.text('50,00'), findsNothing);
+    expect(find.text('10,00'), findsWidgets);
+  });
+
+  test('Comprovante e CSV são gerados para compartilhamento', () {
+    final transaction = Transaction(
+      id: '100',
+      description: 'Recarga Pix',
+      amount: 50,
+      type: TransactionType.recharge,
+      date: DateTime(2026, 12, 4, 10, 30),
+    );
+    final receipt = receiptShareText(
+      transaction: transaction,
+      balanceAfter: 115,
+    );
+    expect(receipt, contains('Comprovante de recarga'));
+    expect(receipt, contains('R\$ 50,00'));
+    expect(receipt, contains('#100'));
+    expect(receipt, contains('Saldo após: R\$ 115,00'));
+
+    final csv = transactionsCsv([
+      transaction,
+      Transaction(
+        id: '101',
+        description: 'Passagem - Linha 101',
+        amount: 5,
+        type: TransactionType.trip,
+        date: DateTime(2026, 12, 3, 7, 20),
+      ),
+    ]);
+    expect(csv.split('\n').first, 'Data;Tipo;Descricao;Valor (R\$);ID');
+    expect(csv, contains('"Recarga Pix"'));
+    expect(csv, contains('50,00;"100"'));
+    expect(csv, contains('-5,00;"101"'));
+  });
+
   testWidgets('Fluxo de recarga na HomeView atualiza saldo e histórico',
       (tester) async {
     final server = _FakeServerHome();
@@ -240,7 +370,15 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.text('R\$ 65,00'), findsOneWidget);
+    await tester.scrollUntilVisible(
+      find.text('Ver extrato completo'),
+      250,
+      scrollable: find.byType(Scrollable).first,
+    );
+    await tester.pumpAndSettle();
     expect(find.text('Ver extrato completo'), findsOneWidget);
+    await tester.drag(find.byType(ListView), const Offset(0, 400));
+    await tester.pumpAndSettle();
 
     await tester.tap(find.text('Recarga'));
     await tester.pumpAndSettle();
@@ -264,7 +402,11 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.text('R\$ 115,00'), findsOneWidget);
-    await tester.drag(find.byType(ListView), const Offset(0, -300));
+    await tester.scrollUntilVisible(
+      find.text('Recarga Pix'),
+      300,
+      scrollable: find.byType(Scrollable).first,
+    );
     await tester.pumpAndSettle();
     expect(find.text('Recarga Pix'), findsOneWidget);
 
@@ -570,6 +712,13 @@ void main() {
     server.shouldFail = true;
     expect(await vm.saveNewPassword(password: 'abcdef'), isFalse);
     expect(vm.passwordFormError, 'Falha ao salvar senha');
+
+    await vm.toggleLargeText(true);
+    await vm.toggleHighContrast(true);
+    expect(vm.isLargeText, isTrue);
+    expect(vm.isHighContrast, isTrue);
+    expect(server.largeText, isTrue);
+    expect(server.highContrast, isTrue);
   });
 
   testWidgets('Perfil abre sheet e cria nova senha', (tester) async {
@@ -586,8 +735,11 @@ void main() {
       ),
     );
     await tester.pumpAndSettle();
-    final newPasswordTile = find.text('Criar nova senha', skipOffstage: false);
-    await tester.ensureVisible(newPasswordTile);
+    await tester.scrollUntilVisible(
+      find.text('Criar nova senha'),
+      300,
+      scrollable: find.byType(Scrollable).first,
+    );
     await tester.pumpAndSettle();
     expect(find.text('Criar nova senha'), findsOneWidget);
     await tester.tap(find.text('Criar nova senha'));

@@ -151,32 +151,7 @@
   .flowbar { display: flex; align-items: center; justify-content: space-between; gap: 5px; margin-top: 10px; padding: 9px 12px; border: 1px solid rgba(255, 255, 255, .11); border-radius: 12px; background: rgba(255, 255, 255, .055); color: rgba(255, 255, 255, .72); font-size: 9.5px; }
   .flowbar b { color: #ffd23f; }
 
-  /* Slide 5 — MockServer e API */
-  .api-steps { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin-bottom: 11px; }
-  .api-step { padding: 10px 12px; border: 1px solid rgba(255, 255, 255, .13); border-radius: 13px; background: rgba(255, 255, 255, .065); }
-  .api-step.highlight { background: rgba(255, 210, 63, .11); border-color: rgba(255, 210, 63, .32); }
-  .api-step-head { display: flex; align-items: center; gap: 7px; margin-bottom: 5px; }
-  .api-step-num { flex: 0 0 18px; width: 18px; height: 18px; display: grid; place-items: center; border-radius: 6px; background: rgba(255, 210, 63, .16); color: #ffd23f; font-size: 9px; font-weight: 900; }
-  .api-step b { font-size: 12px; }
-  .api-step-role { color: rgba(255, 255, 255, .5); font-size: 8px; }
-  .api-step p { margin: 0; color: rgba(255, 255, 255, .68); font-size: 8.2px; line-height: 1.35; }
-  .section-label { margin: 0 0 6px; color: #ffd23f; font-size: 8px; font-weight: 800; letter-spacing: 1.2px; text-transform: uppercase; }
-  .api-layout { display: grid; grid-template-columns: 1.2fr .8fr; gap: 12px; align-items: start; }
-  .endpoint-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
-  .endpoint { min-height: 76px; padding: 9px 10px; }
-  .endpoint-top { display: flex; align-items: center; gap: 6px; margin-bottom: 4px; }
-  .method { padding: 3px 5px; border-radius: 5px; background: rgba(255, 210, 63, .16); color: #ffd23f; font-family: "Courier New", monospace; font-size: 7.5px; font-weight: 900; }
-  .endpoint b { font-size: 10px; }
-  .route-name { margin-left: auto; color: rgba(255, 255, 255, .55); font-size: 7.5px; font-weight: 600; }
-  .endpoint p { font-size: 8.7px; line-height: 1.32; }
-  .api-side { display: grid; gap: 9px; }
-  .api-side .card { min-height: 76px; padding: 10px 12px; }
-  .api-side h3 { font-size: 12.5px; margin-bottom: 4px; }
-  .api-side p { font-size: 9px; line-height: 1.35; }
-  .api-side .pill-row { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 5px; }
-  .api-side .pill { padding: 3px 6px; border-radius: 999px; background: rgba(255, 255, 255, .08); color: rgba(255, 255, 255, .74); font-size: 7.5px; font-weight: 600; }
-
-  /* Slide 6 — conclusão */
+  /* Slide 5 — conclusão */
   .outcomes { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
   .outcome { min-height: 104px; padding: 14px 16px; }
   .outcome .symbol { width: 28px; height: 28px; margin-bottom: 9px; font-size: 14px; }
@@ -263,7 +238,7 @@
       </div>
     </div>
   </div>
-  <div class="footer"><span>Disciplina: Soluções Dispositivos Móveis II</span><span>1 / 6</span></div>
+  <div class="footer"><span>Disciplina: Soluções Dispositivos Móveis II</span><span>1 / 5</span></div>
 </div>
 
 <!-- 2. PROBLEMA E SOLUÇÃO -->
@@ -294,7 +269,7 @@
       <p><strong>Proposta:</strong> juntar as principais tarefas do cartão estudantil em um único app, com linguagem simples e navegação direta.</p>
     </div>
   </div>
-  <div class="footer"><span>Meu Transporte · problema e proposta</span><span>2 / 6</span></div>
+  <div class="footer"><span>Meu Transporte · problema e proposta</span><span>2 / 5</span></div>
 </div>
 
 <!-- 3. FUNCIONALIDADES -->
@@ -347,7 +322,7 @@
       </div>
     </div>
   </div>
-  <div class="footer"><span>Meu Transporte · funcionalidades</span><span>3 / 6</span></div>
+  <div class="footer"><span>Meu Transporte · funcionalidades</span><span>3 / 5</span></div>
 </div>
 
 <!-- 4. ARQUITETURA MVVM -->
@@ -403,82 +378,10 @@
       <span>Toque</span><b>→</b><span>View</span><b>→</b><span>ViewModel</span><b>→</b><span>Gateway</span><b>→</b><span>MockServer</span><b>→</b><span>Result</span><b>→</b><span>View atualizada</span>
     </div>
   </div>
-  <div class="footer"><span>MVVM por cena · injeção de dependências por factory</span><span>4 / 6</span></div>
+  <div class="footer"><span>MVVM por cena · injeção de dependências por factory</span><span>4 / 5</span></div>
 </div>
 
-<!-- 5. MOCKSERVER E API -->
-<div class="slide">
-  <div class="content">
-    <div class="bar"></div>
-    <p class="kicker">MockServer e API</p>
-    <h2>O app conversa de verdade com um servidor</h2>
-
-    <div class="api-steps">
-      <div class="api-step">
-        <div class="api-step-head"><span class="api-step-num">1</span><b>App Flutter</b><span class="api-step-role">Aplicativo</span></div>
-        <p>É o aplicativo que o aluno utiliza. Ele envia solicitações para o servidor quando o usuário faz login, consulta o saldo ou realiza uma recarga.</p>
-      </div>
-      <div class="api-step highlight">
-        <div class="api-step-head"><span class="api-step-num">2</span><b>MockServer</b><span class="api-step-role">Servidor</span></div>
-        <p>O MockServer é o back-end que eu desenvolvi com Node e Express, ele recebe as requisições, processa e devolve as respostas, simulando uma API real.</p>
-      </div>
-      <div class="api-step">
-        <div class="api-step-head"><span class="api-step-num">3</span><b>Dados em memória</b><span class="api-step-role">Testes</span></div>
-        <p>São os dados utilizados para os testes, como usuários, saldo e histórico. Eles ficam armazenados na memória do servidor.</p>
-      </div>
-    </div>
-
-    <div class="api-layout">
-      <div>
-        <p class="section-label">Principais rotas da API</p>
-        <div class="endpoint-grid">
-          <div class="card endpoint">
-            <div class="endpoint-top"><span class="method">POST</span><b>/auth/login</b><span class="route-name">Login</span></div>
-            <p>Recebe o CPF e a senha do aluno, verifica os dados e devolve um token de autenticação.</p>
-          </div>
-          <div class="card endpoint">
-            <div class="endpoint-top"><span class="method">GET</span><b>/summary</b><span class="route-name">Resumo</span></div>
-            <p>Retorna o saldo, o número do cartão e o total gasto pelo aluno.</p>
-          </div>
-          <div class="card endpoint">
-            <div class="endpoint-top"><span class="method">GET</span><b>/transactions</b><span class="route-name">Histórico</span></div>
-            <p>Retorna a lista de recargas e passagens realizadas pelo aluno.</p>
-          </div>
-          <div class="card endpoint">
-            <div class="endpoint-top"><span class="method">POST</span><b>/recharge</b><span class="route-name">Recarga</span></div>
-            <p>Recebe o valor e a forma de pagamento, atualiza o saldo e gera o comprovante.</p>
-          </div>
-          <div class="card endpoint">
-            <div class="endpoint-top"><span class="method">POST</span><b>/auth/set-password</b><span class="route-name">Alterar senha</span></div>
-            <p>Permite trocar a senha do aluno que está logado.</p>
-          </div>
-          <div class="card endpoint">
-            <div class="endpoint-top"><span class="method">POST</span><b>/auth/logout</b><span class="route-name">Sair</span></div>
-            <p>Encerra a sessão do aluno no servidor.</p>
-          </div>
-        </div>
-      </div>
-
-      <div class="api-side">
-        <div class="card">
-          <h3>Autenticação</h3>
-          <p>O login gera um token chamado <b>Bearer Token</b>. Esse token fica salvo na sessão e é enviado nas rotas protegidas para identificar o aluno.</p>
-        </div>
-        <div class="card yellow">
-          <h3>Tratamento no app</h3>
-          <p>Quando o servidor responde, o aplicativo identifica se a operação deu certo ou apresentou erro. Também mostra carregamento, permite tentar novamente e retorna para o login quando a sessão não é mais válida (erro 401).</p>
-        </div>
-        <div class="card">
-          <h3>Dados de teste</h3>
-          <p>Os usuários, saldos e históricos ficam armazenados na memória. Quando o servidor reinicia, os dados voltam ao estado inicial.</p>
-        </div>
-      </div>
-    </div>
-  </div>
-  <div class="footer"><span>MockServer local · endpoints reais do projeto</span><span>5 / 6</span></div>
-</div>
-
-<!-- 6. CONCLUSÃO -->
+<!-- 5. CONCLUSÃO -->
 <div class="slide">
   <div class="content">
     <div class="bar"></div>
@@ -505,18 +408,18 @@
       <div class="card outcome">
         <div class="symbol">⌘</div>
         <h3>Projeto funcional</h3>
-        <p>App e MockServer no GitHub, com 12 testes automatizados.</p>
+        <p>App e MockServer no GitHub, com 16 testes automatizados.</p>
       </div>
     </div>
 
     <div class="final-line"><b>Meu Transporte:</b> o cartão estudantil na palma da mão, com informação, recarga e ajuda no mesmo lugar.</div>
   </div>
-  <div class="footer"><span>Soluções Dispositivos Móveis II · Pedro Henrique Carvalho Turibio</span><span>6 / 6</span></div>
+  <div class="footer"><span>Soluções Dispositivos Móveis II · Pedro Henrique Carvalho Turibio</span><span>5 / 5</span></div>
 </div>
 
 <div class="deck-ui" aria-hidden="true">
   <button id="prev" aria-label="Slide anterior">‹</button>
-  <span id="counter">1 / 6</span>
+  <span id="counter">1 / 5</span>
   <button id="next" aria-label="Próximo slide">›</button>
 </div>
 
