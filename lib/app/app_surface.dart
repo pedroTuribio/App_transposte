@@ -29,30 +29,32 @@ class AppSurface extends StatelessWidget {
     final isDark = Theme.of(context).brightness == Brightness.dark;
     final borderColor =
         isDark ? YellowColors.darkOutline : YellowColors.neutral200;
-    final decoration = BoxDecoration(
-      color: color ?? scheme.surface,
+    final shape = RoundedRectangleBorder(
       borderRadius: BorderRadius.circular(radius),
-      border: border ? Border.all(color: borderColor) : null,
-      boxShadow: shadow ? YellowShadows.sm : null,
+      side: border ? BorderSide(color: borderColor) : BorderSide.none,
     );
 
-    final surface = onTap == null
-        ? Container(
-            decoration: decoration,
-            child: Padding(padding: padding, child: child),
-          )
-        : Container(
-            decoration: decoration,
-            child: Material(
-              color: Colors.transparent,
-              borderRadius: BorderRadius.circular(radius),
-              child: InkWell(
-                onTap: onTap,
-                borderRadius: BorderRadius.circular(radius),
-                child: Padding(padding: padding, child: child),
-              ),
+    Widget surface = Material(
+      color: color ?? scheme.surface,
+      shape: shape,
+      clipBehavior: Clip.antiAlias,
+      child: onTap == null
+          ? Padding(padding: padding, child: child)
+          : InkWell(
+              onTap: onTap,
+              child: Padding(padding: padding, child: child),
             ),
-          );
+    );
+
+    if (shadow) {
+      surface = DecoratedBox(
+        decoration: BoxDecoration(
+          borderRadius: BorderRadius.circular(radius),
+          boxShadow: YellowShadows.sm,
+        ),
+        child: surface,
+      );
+    }
 
     return margin == null ? surface : Padding(padding: margin!, child: surface);
   }

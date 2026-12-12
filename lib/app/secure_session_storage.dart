@@ -22,20 +22,51 @@ class SecureSessionStorage implements SessionStorage {
 
   Future<SharedPreferences> get _prefs => SharedPreferences.getInstance();
 
+  Future<String?> _readSecure(String key) async {
+    try {
+      final value = await _secure.read(key);
+      if (value != null && value.isNotEmpty) return value;
+    } catch (_) {}
+    final prefs = await _prefs;
+    return prefs.getString('fallback.$key');
+  }
+
+  Future<void> _writeSecure(String key, String value) async {
+    var storedInSecure = false;
+    try {
+      await _secure.write(key, value);
+      storedInSecure = await _secure.read(key) == value;
+    } catch (_) {}
+    final prefs = await _prefs;
+    if (storedInSecure) {
+      await prefs.remove('fallback.$key');
+    } else {
+      await prefs.setString('fallback.$key', value);
+    }
+  }
+
+  Future<void> _deleteSecure(String key) async {
+    try {
+      await _secure.delete(key);
+    } catch (_) {}
+    final prefs = await _prefs;
+    await prefs.remove('fallback.$key');
+  }
+
   /// Move um token antigo salvo em `shared_preferences` para o cofre seguro.
   Future<void> _migrateLegacySession() async {
     final prefs = await _prefs;
     final legacyToken = prefs.getString(_tokenKey);
     if (legacyToken == null || legacyToken.isEmpty) return;
 
-    await _secure.write(_tokenKey, legacyToken);
+    await _writeSecure(_tokenKey, legacyToken);
     final email = prefs.getString(_emailKey);
     final cpf = prefs.getString(_cpfKey);
     if (email != null && email.isNotEmpty) {
-      await _secure.write(_emailKey, email);
+      await _writeSecure(_emailKey, email);
     }
     if (cpf != null && cpf.isNotEmpty) {
-      await _secure.write(_cpfKey, cpf);
+      await _writeSecure(_cpfKey, cpf);
     }
     await prefs.remove(_tokenKey);
     await prefs.remove(_emailKey);
@@ -45,25 +76,25 @@ class SecureSessionStorage implements SessionStorage {
   @override
   Future<AuthSession?> readSession() async {
     await _migrateLegacySession();
-    final token = await _secure.read(_tokenKey);
+    final token = await _readSecure(_tokenKey);
     if (token == null || token.isEmpty) return null;
     return AuthSession(
       token: token,
-      email: await _secure.read(_emailKey) ?? '',
-      cpf: await _secure.read(_cpfKey) ?? '',
-      refreshToken: await _secure.read(_refreshTokenKey) ?? '',
+      email: await _readSecure(_emailKey) ?? '',
+      cpf: await _readSecure(_cpfKey) ?? '',
+      refreshToken: await _readSecure(_refreshTokenKey) ?? '',
     );
   }
 
   @override
   Future<void> saveSession(AuthSession session) async {
-    await _secure.write(_tokenKey, session.token);
-    await _secure.write(_emailKey, session.email);
-    await _secure.write(_cpfKey, session.cpf);
+    await _writeSecure(_tokenKey, session.token);
+    await _writeSecure(_emailKey, session.email);
+    await _writeSecure(_cpfKey, session.cpf);
     if (session.refreshToken.isEmpty) {
-      await _secure.delete(_refreshTokenKey);
+      await _deleteSecure(_refreshTokenKey);
     } else {
-      await _secure.write(_refreshTokenKey, session.refreshToken);
+      await _writeSecure(_refreshTokenKey, session.refreshToken);
     }
 
     final prefs = await _prefs;
@@ -74,10 +105,10 @@ class SecureSessionStorage implements SessionStorage {
 
   @override
   Future<void> clearSession() async {
-    await _secure.delete(_tokenKey);
-    await _secure.delete(_refreshTokenKey);
-    await _secure.delete(_emailKey);
-    await _secure.delete(_cpfKey);
+    await _deleteSecure(_tokenKey);
+    await _deleteSecure(_refreshTokenKey);
+    await _deleteSecure(_emailKey);
+    await _deleteSecure(_cpfKey);
 
     final prefs = await _prefs;
     await prefs.remove(_tokenKey);
@@ -88,7 +119,7 @@ class SecureSessionStorage implements SessionStorage {
   @override
   Future<String?> readToken() async {
     await _migrateLegacySession();
-    return _secure.read(_tokenKey);
+    return _readSecure(_tokenKey);
   }
 
   @override
