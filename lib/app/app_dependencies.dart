@@ -1,6 +1,7 @@
 import 'package:core/core.dart';
 import 'package:flutter/material.dart';
 
+import 'local_mode/local_store.dart';
 import 'secure_session_storage.dart';
 
 /// Raiz de composição: cria e expõe as dependências compartilhadas do app.
@@ -11,6 +12,8 @@ class AppDependencies {
     required this.authRepository,
     required this.balanceRepository,
     required this.userRepository,
+    required this.localStore,
+    required this.isLocalMode,
     required this.themeController,
     required this.largeTextController,
     required this.highContrastController,
@@ -23,11 +26,16 @@ class AppDependencies {
     defaultValue: 'http://localhost:8080',
   );
 
+  static const bool defaultLocalMode =
+      bool.fromEnvironment('LOCAL_MODE', defaultValue: false);
+
   final SessionStorage sessionStorage;
   final ApiClient apiClient;
   final AuthRepository authRepository;
   final BalanceRepository balanceRepository;
   final UserRepository userRepository;
+  final LocalStore localStore;
+  final bool isLocalMode;
   final ValueNotifier<ThemeMode> themeController;
   final ValueNotifier<bool> largeTextController;
   final ValueNotifier<bool> highContrastController;
@@ -36,6 +44,7 @@ class AppDependencies {
     String? baseUrl,
     SessionStorage? sessionStorage,
     ApiClient? apiClient,
+    bool? localMode,
   }) async {
     final storage = sessionStorage ?? SecureSessionStorage();
     final api = apiClient ??
@@ -52,6 +61,8 @@ class AppDependencies {
       authRepository: AuthRepository(api),
       balanceRepository: BalanceRepository(api),
       userRepository: UserRepository(api),
+      localStore: LocalStore(storage),
+      isLocalMode: localMode ?? defaultLocalMode,
       themeController: ValueNotifier<ThemeMode>(
         savedTheme == 'dark' ? ThemeMode.dark : ThemeMode.light,
       ),

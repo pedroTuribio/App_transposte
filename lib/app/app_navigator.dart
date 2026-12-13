@@ -1,7 +1,6 @@
 import 'package:design_system/design_system.dart';
 import 'package:flutter/material.dart';
 
-import '../scenes/design_system_showcase/design_system_showcase_factory.dart';
 import '../scenes/home/home_factory.dart';
 import '../scenes/login/login_factory.dart';
 import '../scenes/profile/profile_factory.dart';
@@ -20,16 +19,15 @@ abstract final class AppRoutes {
   static const login = '/login';
   static const home = '/home';
   static const profile = '/profile';
-  static const showcase = '/showcase';
   static const support = '/support';
   static const supportChat = '/support/chat';
   static const transactions = '/transactions';
 
   /// Ordem das abas da barra de navegação inferior.
-  static const tabs = [home, profile, showcase];
+  static const tabs = [home, profile];
 }
 
-/// Itens da barra inferior (Home, Perfil e Design System).
+/// Itens da barra inferior (Home e Perfil).
 const List<YellowNavItem> appNavItems = [
   YellowNavItem(
       icon: Icons.credit_card_outlined,
@@ -39,10 +37,6 @@ const List<YellowNavItem> appNavItems = [
       icon: Icons.person_outline_rounded,
       selectedIcon: Icons.person_rounded,
       label: 'Perfil'),
-  YellowNavItem(
-      icon: Icons.palette_outlined,
-      selectedIcon: Icons.palette_rounded,
-      label: 'Design System'),
 ];
 
 class AppNavigator {
@@ -66,8 +60,6 @@ class AppNavigator {
         return _tab(settings, HomeFactory.make(dependencies));
       case AppRoutes.profile:
         return _tab(settings, ProfileFactory.make(dependencies));
-      case AppRoutes.showcase:
-        return _tab(settings, DesignSystemShowcaseFactory.make(dependencies));
       case AppRoutes.support:
         return _page(
           settings,

@@ -1,11 +1,13 @@
 ![CI Status](https://github.com/pedroTuribio/App_transposte/actions/workflows/ci.yml/badge.svg)
 ![Flutter](https://img.shields.io/badge/Flutter-02569B?logo=flutter&logoColor=white)
 ![Dart](https://img.shields.io/badge/Dart-0175C2?logo=dart&logoColor=white)
-![Node.js](https://img.shields.io/badge/Node.js-20-339933?logo=node.js&logoColor=white)
+![Node.js](https://img.shields.io/badge/Node.js-22-339933?logo=node.js&logoColor=white)
 
 # Meu Transporte
 
 Aplicativo Flutter para consulta de saldo e movimentações do Cartão de Transporte Público Estudantil, com recarga simulada e suporte. O backend local em Node.js funciona como **MockServer** para testes.
+
+**Versão pública:** `https://pedroturibio.github.io/App_transposte/` (modo local, sem servidor).
 
 Repositórios: [app](https://github.com/pedroTuribio/App_transposte) · [Design System Yellow](https://github.com/pedroTuribio/App_transposte-design_system)
 
@@ -24,7 +26,7 @@ design_system:
 - **Tema:** `YellowTheme.light` e `YellowTheme.dark`
 - **Componentes reutilizáveis:** `YellowButton`, `YellowInput`, `BalanceCard`, `CategoryBadge`, `YellowNavigationBar`, `CpfInputFormatter`
 
-A aba **Design System** (*showcase*) fica na navegação inferior e apresenta tokens, tipografia, sombras, botões, inputs, badges e o `BalanceCard`.
+Os tokens e componentes do pacote são usados diretamente nas telas do app; a antiga aba de showcase foi removida da navegação.
 
 ## 2. Arquitetura
 
@@ -42,7 +44,6 @@ A aba **Design System** (*showcase*) fica na navegação inferior e apresenta to
 - **Recarga:** Pix com QR Code simulado ou crédito/débito com máscara e bandeira; conclusão gera comprovante com ID copiável e **compartilhamento**.
 - **Perfil:** dados do aluno, tema persistido, **fonte ampliada**, **alto contraste**, **Criar nova senha** (`POST /auth/set-password`) e atalho **Ajuda e suporte**.
 - **Suporte:** FAQ, assuntos, abertura de chamado com protocolo, **Meus chamados** persistidos (Aberto → Em análise → Resolvido) e botão **Conversar com atendente** (`/support/chat`) para chat simulado com a atendente Marina. O comprovante e o detalhe de uma recarga têm o atalho **Preciso de ajuda com esta recarga**, que abre o chamado com assunto, mensagem e ID já preenchidos.
-- **Showcase:** vitrine do Design System na aba **Design System**.
 
 ## 4. Contas configuradas
 
@@ -89,6 +90,25 @@ Para abrir no Chrome:
 ```bash
 flutter run -d chrome
 ```
+
+### Modo local (sem servidor)
+
+Use o modo local para rodar o app com contas, saldo e recargas persistidos no
+próprio dispositivo, sem API:
+
+```bash
+flutter run -d chrome --dart-define=LOCAL_MODE=true
+```
+
+No modo local, os dados ficam no `SharedPreferences` (web/desktop) e cada
+navegador/dispositivo tem sua própria cópia. As contas demo continuam
+disponíveis com a senha `123456`.
+
+### Publicação no GitHub Pages
+
+O workflow `.github/workflows/deploy-web.yml` publica a versão local em
+`https://pedroturibio.github.io/App_transposte/` a cada push na `main`. Em
+**Settings → Pages**, selecione **GitHub Actions** como origem.
 
 > **Emulador Android:** aponte o endereço do host com:
 > `flutter run --dart-define=API_BASE_URL=http://10.0.2.2:8080`
@@ -181,7 +201,4 @@ dart run tool/check_coverage.dart coverage/lcov.info 75
 cd server && npm test
 ```
 
-Última execução: **26 testes do app** (16 de widget/unitários, 4 de integração,
-3 de armazenamento seguro e 3 de UX) e **11 testes da API**, com **82,2% de
-cobertura de linhas** (mínimo de 75% no CI) e `flutter analyze` sem erros nem
-warnings.
+Última execução: **29 testes do app** e **11 testes da API**, incluindo fluxos de integração, armazenamento seguro, UX e modo local, com `flutter analyze` sem erros nem warnings.

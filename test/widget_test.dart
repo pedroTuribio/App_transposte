@@ -4,10 +4,6 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:meu_transporte_app/app/app_navigator.dart';
 import 'package:meu_transporte_app/app/receipt_share.dart';
-import 'package:meu_transporte_app/scenes/design_system_showcase/design_system_showcase_coordinator.dart';
-import 'package:meu_transporte_app/scenes/design_system_showcase/design_system_showcase_view.dart';
-import 'package:meu_transporte_app/scenes/design_system_showcase/design_system_showcase_view_model.dart';
-import 'package:meu_transporte_app/scenes/design_system_showcase/server_design_system_showcase.dart';
 import 'package:meu_transporte_app/scenes/home/home_coordinator.dart';
 import 'package:meu_transporte_app/scenes/home/home_view.dart';
 import 'package:meu_transporte_app/scenes/home/home_view_model.dart';
@@ -204,11 +200,10 @@ class _FakeServerSupportChat implements ServerSupportChat {
 }
 
 void main() {
-  test('Navegação possui as abas Cartão, Perfil e Design System', () {
-    expect(AppRoutes.tabs,
-        [AppRoutes.home, AppRoutes.profile, AppRoutes.showcase]);
-    expect(appNavItems.map((item) => item.label).toList(),
-        ['Cartão', 'Perfil', 'Design System']);
+  test('Navegação possui as abas Cartão e Perfil', () {
+    expect(AppRoutes.tabs, [AppRoutes.home, AppRoutes.profile]);
+    expect(
+        appNavItems.map((item) => item.label).toList(), ['Cartão', 'Perfil']);
     expect(AppRoutes.support, '/support');
     expect(AppRoutes.supportChat, '/support/chat');
     expect(AppRoutes.transactions, '/transactions');
@@ -473,30 +468,6 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.text('R\$ 115,00'), findsOneWidget);
-  });
-
-  testWidgets('Showcase do Design System exibe tokens e componentes',
-      (tester) async {
-    final vm = DesignSystemShowcaseViewModel(
-      server: const ServerDesignSystemShowcaseImpl(),
-      coordinator: const DesignSystemShowcaseCoordinator(),
-    );
-
-    await tester.pumpWidget(
-      MaterialApp(
-        theme: YellowTheme.light,
-        home: DesignSystemShowcaseView(viewModel: vm),
-      ),
-    );
-    await tester.pumpAndSettle();
-
-    expect(find.text('Design System Yellow'), findsOneWidget);
-    expect(find.text('Cores'), findsOneWidget);
-    final data = vm.data;
-    expect(data, isNotNull);
-    expect(data!.colorGroups, isNotEmpty);
-    expect(data.typography, isNotEmpty);
-    expect(data.shadows, isNotEmpty);
   });
 
   testWidgets('Suporte abre chamado e mostra protocolo', (tester) async {

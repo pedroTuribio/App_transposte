@@ -155,6 +155,8 @@ void main() {
     await tester.tap(find.text('Atualizar'));
     await tester.pumpAndSettle();
     expect(find.text('Saldos atualizados.'), findsOneWidget);
+    await tester.pump(const Duration(seconds: 3));
+    await tester.pumpAndSettle();
 
     server
       ..fail = true
