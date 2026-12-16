@@ -26,6 +26,16 @@ function getDb() {
 
 /** Migrações leves para bancos já existentes (CREATE TABLE não altera). */
 function migrate(database) {
+  const userColumns = new Set(
+    database
+      .prepare('PRAGMA table_info(users)')
+      .all()
+      .map((column) => column.name),
+  );
+  if (!userColumns.has('role')) {
+    database.exec("ALTER TABLE users ADD COLUMN role TEXT NOT NULL DEFAULT 'user'");
+  }
+
   const columns = new Set(
     database
       .prepare('PRAGMA table_info(sessions)')

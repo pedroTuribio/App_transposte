@@ -78,6 +78,27 @@ npm start
   salvo apenas como hash SHA-256.
 - **Camadas:** `src/routes` → `src/services` → `src/repositories` → `src/db`.
 
+### Painel administrativo
+
+O servidor expõe um painel web em `http://localhost:8080/admin` para ver
+**quem entrou** no app. A conta de administrador é criada automaticamente no
+seed:
+
+| Informação | Admin |
+| --- | --- |
+| **E-mail** | `admin@transporte.dev` |
+| **Senha** | `admin123` (defina `ADMIN_PASSWORD` para trocar) |
+
+O painel lista usuários (com saldo e papel), estatísticas e o histórico de
+logins (data/hora, usuário, CPF, perfil e status da sessão), lendo da tabela
+`sessions` do SQLite. Endpoints protegidos (token de admin):
+`GET /admin/api/users`, `GET /admin/api/sessions`, `GET /admin/api/stats` e
+`POST /admin/api/sessions/:jti/revoke`.
+
+> O painel só enxerga logins feitos **contra o servidor**. A versão pública em
+> GitHub Pages roda em **modo local**, então cada navegador guarda os próprios
+> dados e não existe registro central de logins.
+
 ### Aplicativo Flutter
 
 ```bash
@@ -201,4 +222,4 @@ dart run tool/check_coverage.dart coverage/lcov.info 75
 cd server && npm test
 ```
 
-Última execução: **29 testes do app** e **11 testes da API**, incluindo fluxos de integração, armazenamento seguro, UX e modo local, com `flutter analyze` sem erros nem warnings.
+Última execução: **29 testes do app** e **14 testes da API**, incluindo fluxos de integração, armazenamento seguro, UX, modo local e painel admin, com `flutter analyze` sem erros nem warnings.

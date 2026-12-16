@@ -152,3 +152,48 @@ test('documentação Swagger disponível em /docs/', async () => {
   assert.equal(res.status, 200);
   assert.match(res.text, /Swagger UI/);
 });
+
+test('login do admin é marcado com isAdmin', async () => {
+  const res = await request(app)
+    .post('/auth/login')
+    .send({ email: 'admin@transporte.dev', password: 'admin123' });
+
+  assert.equal(res.status, 200);
+  assert.equal(res.body.user.isAdmin, true);
+});
+
+test('rotas admin bloqueiam usuário comum', async () => {
+  const token = await loginToken();
+  const res = await request(app).get('/admin/api/users').set('Authorization', `Bearer ${token}`);
+
+  assert.equal(res.status, 403);
+  assert.equal(res.body.message, 'Acesso restrito ao administrador');
+});
+
+test('admin lista usuários, estatísticas e sessões (quem entrou)', async () => {
+  const login = await request(app)
+    .post('/auth/login')
+    .send({ email: 'admin@transporte.dev', password: 'admin123' });
+  const auth = { Authorization: `Bearer ${login.body.token}` };
+
+  const me = await request(app).get('/admin/api/me').set(auth);
+  assert.equal(me.status, 200);
+  assert.equal(me.body.isAdmin, true);
+
+  const users = await request(app).get('/admin/api/users').set(auth);
+  assert.equal(users.status, 200);
+  assert.ok(users.body.length >= 4);
+  assert.ok(users.body.some((user) => user.role === 'admin'));
+  assert.ok(users.body.every((user) => !('password_hash' in user)));
+
+  const stats = await request(app).get('/admin/api/stats').set(auth);
+  assert.equal(stats.status, 200);
+  assert.ok(stats.body.users >= 4);
+  assert.ok(stats.body.sessions >= 1);
+
+  const sessions = await request(app).get('/admin/api/sessions').set(auth);
+  assert.equal(sessions.status, 200);
+  assert.ok(sessions.body.length >= 1);
+  assert.ok(sessions.body.some((session) => session.user.isAdmin));
+  assert.ok(sessions.body.every((session) => typeof session.active === 'boolean'));
+});

@@ -1,0 +1,465 @@
+<!doctype html>
+<html lang="pt-BR">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Admin · Meu Transporte</title>
+    <style>
+      :root {
+        --bg: #0f172a;
+        --panel: #ffffff;
+        --muted: #64748b;
+        --line: #e2e8f0;
+        --brand: #1d4ed8;
+        --brand-dark: #1e3a8a;
+        --ok: #15803d;
+        --warn: #b91c1c;
+      }
+      * {
+        box-sizing: border-box;
+      }
+      body {
+        margin: 0;
+        font-family:
+          system-ui,
+          -apple-system,
+          'Segoe UI',
+          Roboto,
+          sans-serif;
+        background: #f1f5f9;
+        color: #0f172a;
+      }
+      header {
+        background: var(--bg);
+        color: #fff;
+        padding: 16px 24px;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 16px;
+      }
+      header h1 {
+        font-size: 18px;
+        margin: 0;
+      }
+      header .who {
+        font-size: 13px;
+        color: #cbd5e1;
+      }
+      main {
+        max-width: 1080px;
+        margin: 0 auto;
+        padding: 24px;
+      }
+      .card {
+        background: var(--panel);
+        border: 1px solid var(--line);
+        border-radius: 12px;
+        padding: 20px;
+        box-shadow: 0 1px 2px rgba(15, 23, 42, 0.06);
+      }
+      .login-wrap {
+        max-width: 380px;
+        margin: 10vh auto;
+      }
+      h2 {
+        margin: 0 0 4px;
+        font-size: 20px;
+      }
+      p.sub {
+        margin: 0 0 20px;
+        color: var(--muted);
+        font-size: 14px;
+      }
+      label {
+        display: block;
+        font-size: 13px;
+        font-weight: 600;
+        margin-bottom: 6px;
+      }
+      input {
+        width: 100%;
+        padding: 10px 12px;
+        border: 1px solid var(--line);
+        border-radius: 8px;
+        font-size: 14px;
+        margin-bottom: 14px;
+      }
+      button {
+        cursor: pointer;
+        border: 0;
+        border-radius: 8px;
+        padding: 10px 16px;
+        font-size: 14px;
+        font-weight: 600;
+        background: var(--brand);
+        color: #fff;
+      }
+      button.secondary {
+        background: #e2e8f0;
+        color: #0f172a;
+      }
+      button:hover {
+        filter: brightness(0.96);
+      }
+      .error {
+        color: var(--warn);
+        font-size: 13px;
+        margin-top: 10px;
+        min-height: 18px;
+      }
+      .stats {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+        gap: 12px;
+        margin-bottom: 20px;
+      }
+      .stat {
+        background: var(--panel);
+        border: 1px solid var(--line);
+        border-radius: 12px;
+        padding: 16px;
+      }
+      .stat .value {
+        font-size: 26px;
+        font-weight: 700;
+      }
+      .stat .label {
+        color: var(--muted);
+        font-size: 13px;
+      }
+      .section {
+        margin-top: 20px;
+      }
+      .section-head {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        margin-bottom: 12px;
+      }
+      .section-head h2 {
+        font-size: 16px;
+      }
+      table {
+        width: 100%;
+        border-collapse: collapse;
+        font-size: 13px;
+      }
+      th,
+      td {
+        text-align: left;
+        padding: 10px 12px;
+        border-bottom: 1px solid var(--line);
+        white-space: nowrap;
+      }
+      th {
+        color: var(--muted);
+        font-weight: 600;
+        text-transform: uppercase;
+        font-size: 11px;
+        letter-spacing: 0.04em;
+      }
+      tbody tr:hover {
+        background: #f8fafc;
+      }
+      .badge {
+        display: inline-block;
+        padding: 2px 8px;
+        border-radius: 999px;
+        font-size: 11px;
+        font-weight: 700;
+      }
+      .badge.ok {
+        background: #dcfce7;
+        color: var(--ok);
+      }
+      .badge.off {
+        background: #fee2e2;
+        color: var(--warn);
+      }
+      .badge.admin {
+        background: #dbeafe;
+        color: var(--brand-dark);
+      }
+      .table-wrap {
+        overflow-x: auto;
+      }
+      .empty {
+        color: var(--muted);
+        padding: 16px 0;
+      }
+      .hidden {
+        display: none !important;
+      }
+      .toolbar {
+        display: flex;
+        gap: 8px;
+      }
+    </style>
+  </head>
+  <body>
+    <div id="login" class="login-wrap">
+      <div class="card">
+        <h2>Painel administrativo</h2>
+        <p class="sub">Entre com a conta de administrador.</p>
+        <form id="login-form">
+          <label for="email">E-mail</label>
+          <input id="email" type="email" autocomplete="username" required />
+          <label for="password">Senha</label>
+          <input id="password" type="password" autocomplete="current-password" required />
+          <button type="submit">Entrar</button>
+          <div id="login-error" class="error"></div>
+        </form>
+      </div>
+    </div>
+
+    <div id="app" class="hidden">
+      <header>
+        <h1>Meu Transporte · Admin</h1>
+        <div class="toolbar">
+          <span id="who" class="who"></span>
+          <button id="refresh" class="secondary" type="button">Atualizar</button>
+          <button id="logout" class="secondary" type="button">Sair</button>
+        </div>
+      </header>
+      <main>
+        <div id="stats" class="stats"></div>
+
+        <div class="section card">
+          <div class="section-head">
+            <h2>Quem entrou (logins)</h2>
+          </div>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>Data/hora</th>
+                  <th>Usuário</th>
+                  <th>E-mail</th>
+                  <th>CPF</th>
+                  <th>Perfil</th>
+                  <th>Status</th>
+                </tr>
+              </thead>
+              <tbody id="sessions"></tbody>
+            </table>
+          </div>
+          <div id="sessions-empty" class="empty hidden">Nenhum login registrado.</div>
+        </div>
+
+        <div class="section card">
+          <div class="section-head">
+            <h2>Usuários</h2>
+          </div>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>#</th>
+                  <th>Nome</th>
+                  <th>E-mail</th>
+                  <th>CPF</th>
+                  <th>Matrícula</th>
+                  <th>Saldo</th>
+                  <th>Perfil</th>
+                  <th>Cadastro</th>
+                </tr>
+              </thead>
+              <tbody id="users"></tbody>
+            </table>
+          </div>
+          <div id="users-empty" class="empty hidden">Nenhum usuário cadastrado.</div>
+        </div>
+      </main>
+    </div>
+
+    <script>
+      const tokenKey = 'adminToken';
+      const $ = (id) => document.getElementById(id);
+
+      function esc(value) {
+        return String(value ?? '')
+          .replace(/&/g, '&amp;')
+          .replace(/</g, '&lt;')
+          .replace(/>/g, '&gt;')
+          .replace(/"/g, '&quot;');
+      }
+
+      function formatDate(value) {
+        if (!value) return '—';
+        const normalized = value.includes('T') ? value : value.replace(' ', 'T') + 'Z';
+        const date = new Date(normalized);
+        return Number.isNaN(date.getTime()) ? value : date.toLocaleString('pt-BR');
+      }
+
+      function formatCpf(value) {
+        const digits = String(value || '').replace(/\D/g, '');
+        if (digits.length !== 11) return value || '—';
+        return digits.replace(/(\d{3})(\d{3})(\d{3})(\d{2})/, '$1.$2.$3-$4');
+      }
+
+      function formatMoney(value) {
+        return Number(value || 0).toLocaleString('pt-BR', {
+          style: 'currency',
+          currency: 'BRL',
+        });
+      }
+
+      async function api(path, options = {}) {
+        const token = sessionStorage.getItem(tokenKey);
+        const res = await fetch(path, {
+          ...options,
+          headers: {
+            'Content-Type': 'application/json',
+            ...(token ? { Authorization: `Bearer ${token}` } : {}),
+            ...(options.headers || {}),
+          },
+        });
+        if (res.status === 401) {
+          signOut();
+          throw new Error('Sessão expirada. Entre novamente.');
+        }
+        if (!res.ok) {
+          const body = await res.json().catch(() => ({}));
+          throw new Error(body.message || 'Falha na requisição');
+        }
+        return res.json();
+      }
+
+      function showLogin(error) {
+        $('app').classList.add('hidden');
+        $('login').classList.remove('hidden');
+        $('login-error').textContent = error || '';
+      }
+
+      function showApp(name) {
+        $('login').classList.add('hidden');
+        $('app').classList.remove('hidden');
+        $('who').textContent = name ? `Logado como ${name}` : '';
+      }
+
+      function signOut() {
+        sessionStorage.removeItem(tokenKey);
+        $('password').value = '';
+        showLogin('');
+      }
+
+      function renderStats(stats) {
+        const items = [
+          ['Usuários', stats.users],
+          ['Logins totais', stats.sessions],
+          ['Sessões ativas', stats.activeSessions],
+          ['Logins hoje', stats.loginsToday],
+        ];
+        $('stats').innerHTML = items
+          .map(
+            ([label, value]) => `
+            <div class="stat">
+              <div class="value">${esc(value)}</div>
+              <div class="label">${esc(label)}</div>
+            </div>`,
+          )
+          .join('');
+      }
+
+      function renderSessions(sessions) {
+        $('sessions').innerHTML = sessions
+          .map((s) => {
+            const status = s.active
+              ? '<span class="badge ok">Ativa</span>'
+              : '<span class="badge off">Encerrada</span>';
+            const role = s.user.isAdmin ? '<span class="badge admin">Admin</span>' : 'Usuário';
+            return `
+              <tr>
+                <td>${esc(formatDate(s.createdAt))}</td>
+                <td>${esc(s.user.name)}</td>
+                <td>${esc(s.user.email)}</td>
+                <td>${esc(formatCpf(s.user.cpf))}</td>
+                <td>${role}</td>
+                <td>${status}</td>
+              </tr>`;
+          })
+          .join('');
+        $('sessions-empty').classList.toggle('hidden', sessions.length > 0);
+      }
+
+      function renderUsers(users) {
+        $('users').innerHTML = users
+          .map((u) => {
+            const role = u.role === 'admin' ? '<span class="badge admin">Admin</span>' : 'Usuário';
+            return `
+              <tr>
+                <td>${esc(u.id)}</td>
+                <td>${esc(u.name)}</td>
+                <td>${esc(u.email)}</td>
+                <td>${esc(formatCpf(u.cpf))}</td>
+                <td>${esc(u.registration || '—')}</td>
+                <td>${esc(formatMoney(u.balance))}</td>
+                <td>${role}</td>
+                <td>${esc(formatDate(u.created_at))}</td>
+              </tr>`;
+          })
+          .join('');
+        $('users-empty').classList.toggle('hidden', users.length > 0);
+      }
+
+      async function loadData() {
+        const [stats, sessions, users] = await Promise.all([
+          api('/admin/api/stats'),
+          api('/admin/api/sessions'),
+          api('/admin/api/users'),
+        ]);
+        renderStats(stats);
+        renderSessions(sessions);
+        renderUsers(users);
+      }
+
+      $('login-form').addEventListener('submit', async (event) => {
+        event.preventDefault();
+        $('login-error').textContent = '';
+        try {
+          const res = await fetch('/auth/login', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+              email: $('email').value.trim(),
+              password: $('password').value,
+            }),
+          });
+          const body = await res.json().catch(() => ({}));
+          if (!res.ok) {
+            throw new Error(body.message || 'Falha no login');
+          }
+          if (!body.user || !body.user.isAdmin) {
+            throw new Error('Esta conta não tem permissão de administrador.');
+          }
+          sessionStorage.setItem(tokenKey, body.token);
+          showApp(body.user.name);
+          await loadData();
+        } catch (error) {
+          showLogin(error.message);
+        }
+      });
+
+      $('refresh').addEventListener('click', () => {
+        loadData().catch((error) => showLogin(error.message));
+      });
+
+      $('logout').addEventListener('click', signOut);
+
+      (async function init() {
+        if (!sessionStorage.getItem(tokenKey)) {
+          showLogin('');
+          return;
+        }
+        try {
+          const me = await api('/admin/api/me');
+          await loadData();
+          showApp(me.name);
+        } catch (error) {
+          showLogin(error.message);
+        }
+      })();
+    </script>
+  </body>
+</html>

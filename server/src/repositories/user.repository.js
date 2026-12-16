@@ -10,6 +10,7 @@ function mapUser(row) {
     registration: row.registration,
     cardNumber: row.card_number,
     passwordHash: row.password_hash,
+    role: row.role,
   };
 }
 
@@ -53,6 +54,7 @@ function toPublic(user) {
     email: user.email,
     cpf: user.cpf,
     registration: user.registration,
+    isAdmin: user.role === 'admin',
   };
 }
 

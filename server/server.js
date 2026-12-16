@@ -9,6 +9,8 @@ if (require.main === module) {
     console.log(' - Pedro:  CPF 390.533.447-05 | pedro@gmail.com');
     console.log(' - Brunna: CPF 482.915.730-50 | brunna@gmail.com');
     console.log(' - Ana:    CPF 123.456.789-09 | ana@carteira.dev');
+    console.log(`Painel admin em http://localhost:${config.port}/admin`);
+    console.log(` - Admin:  ${config.adminEmail} (senha via ADMIN_PASSWORD)`);
   });
 }
 

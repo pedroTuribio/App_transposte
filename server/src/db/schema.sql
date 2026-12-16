@@ -6,6 +6,7 @@ CREATE TABLE IF NOT EXISTS users (
   registration TEXT NOT NULL DEFAULT '',
   card_number TEXT NOT NULL DEFAULT '',
   password_hash TEXT NOT NULL,
+  role TEXT NOT NULL DEFAULT 'user',
   created_at TEXT NOT NULL DEFAULT (datetime('now'))
 );
 

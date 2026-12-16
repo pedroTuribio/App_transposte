@@ -1,5 +1,6 @@
 const bcrypt = require('bcryptjs');
 
+const config = require('../config');
 const { getDb } = require('./database');
 
 const demoUsers = [
@@ -143,49 +144,82 @@ const demoUsers = [
   },
 ];
 
+/** Garante que a conta de administrador exista, mesmo em bancos já povoados. */
+function ensureAdmin(db) {
+  const existing = db
+    .prepare('SELECT id FROM users WHERE email = ? COLLATE NOCASE')
+    .get(config.adminEmail);
+
+  if (existing) {
+    db.prepare("UPDATE users SET role = 'admin' WHERE id = ?").run(existing.id);
+    return existing.id;
+  }
+
+  const info = db
+    .prepare(
+      `INSERT INTO users (name, email, cpf, registration, card_number, password_hash, role)
+       VALUES (?, ?, ?, ?, ?, ?, 'admin')`,
+    )
+    .run(
+      'Administrador',
+      config.adminEmail,
+      '00000000000',
+      'ADMIN001',
+      '0000 0000 0000 0000',
+      bcrypt.hashSync(config.adminPassword, 10),
+    );
+
+  db.prepare('INSERT INTO balances (user_id, amount) VALUES (?, 0)').run(info.lastInsertRowid);
+
+  return Number(info.lastInsertRowid);
+}
+
 function seed() {
   const db = getDb();
   const { count } = db.prepare('SELECT COUNT(*) AS count FROM users').get();
-  if (count > 0) return;
 
-  const insertUser = db.prepare(`
-    INSERT INTO users (id, name, email, cpf, registration, card_number, password_hash)
-    VALUES (@id, @name, @email, @cpf, @registration, @cardNumber, @passwordHash)
-  `);
-  const insertBalance = db.prepare('INSERT INTO balances (user_id, amount) VALUES (?, ?)');
-  const insertTransaction = db.prepare(`
-    INSERT INTO transactions (id, user_id, type, description, amount, date)
-    VALUES (@id, @userId, @type, @description, @amount, @date)
-  `);
+  if (count === 0) {
+    const insertUser = db.prepare(`
+      INSERT INTO users (id, name, email, cpf, registration, card_number, password_hash)
+      VALUES (@id, @name, @email, @cpf, @registration, @cardNumber, @passwordHash)
+    `);
+    const insertBalance = db.prepare('INSERT INTO balances (user_id, amount) VALUES (?, ?)');
+    const insertTransaction = db.prepare(`
+      INSERT INTO transactions (id, user_id, type, description, amount, date)
+      VALUES (@id, @userId, @type, @description, @amount, @date)
+    `);
 
-  const passwordHash = bcrypt.hashSync('123456', 10);
+    const passwordHash = bcrypt.hashSync('123456', 10);
 
-  const run = db.transaction(() => {
-    for (const user of demoUsers) {
-      insertUser.run({
-        id: user.id,
-        name: user.name,
-        email: user.email,
-        cpf: user.cpf,
-        registration: user.registration,
-        cardNumber: user.cardNumber,
-        passwordHash,
-      });
-      insertBalance.run(user.id, user.balance);
-      for (const transaction of user.transactions) {
-        insertTransaction.run({
-          id: transaction.id,
-          userId: user.id,
-          type: transaction.type,
-          description: transaction.description,
-          amount: transaction.amount,
-          date: transaction.date,
+    const run = db.transaction(() => {
+      for (const user of demoUsers) {
+        insertUser.run({
+          id: user.id,
+          name: user.name,
+          email: user.email,
+          cpf: user.cpf,
+          registration: user.registration,
+          cardNumber: user.cardNumber,
+          passwordHash,
         });
+        insertBalance.run(user.id, user.balance);
+        for (const transaction of user.transactions) {
+          insertTransaction.run({
+            id: transaction.id,
+            userId: user.id,
+            type: transaction.type,
+            description: transaction.description,
+            amount: transaction.amount,
+            date: transaction.date,
+          });
+        }
       }
-    }
-  });
+    });
 
-  run();
+    run();
+  }
+
+  ensureAdmin(db);
 }
 
-module.exports = { seed, demoUsers };
+module.exports = { seed, demoUsers, ensureAdmin };

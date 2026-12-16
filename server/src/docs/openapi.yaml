@@ -208,6 +208,45 @@ paths:
           description: Valor inválido
         '401':
           description: Token inválido
+  /admin/api/users:
+    get:
+      tags: [Admin]
+      summary: Lista usuários (somente admin)
+      security:
+        - bearerAuth: []
+      responses:
+        '200':
+          description: Lista de usuários
+        '403':
+          description: Acesso restrito ao administrador
+  /admin/api/sessions:
+    get:
+      tags: [Admin]
+      summary: Lista logins/sessões (somente admin)
+      security:
+        - bearerAuth: []
+      parameters:
+        - in: query
+          name: limit
+          schema:
+            type: integer
+            maximum: 500
+      responses:
+        '200':
+          description: Histórico de logins
+        '403':
+          description: Acesso restrito ao administrador
+  /admin/api/stats:
+    get:
+      tags: [Admin]
+      summary: Estatísticas gerais (somente admin)
+      security:
+        - bearerAuth: []
+      responses:
+        '200':
+          description: Totais de usuários, sessões e logins
+        '403':
+          description: Acesso restrito ao administrador
 components:
   securitySchemes:
     bearerAuth:
@@ -228,6 +267,8 @@ components:
           type: string
         registration:
           type: string
+        isAdmin:
+          type: boolean
     Session:
       type: object
       properties:

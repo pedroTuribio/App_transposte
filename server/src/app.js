@@ -60,6 +60,7 @@ app.get('/', (_req, res) => {
 
 app.use('/docs', swaggerUi.serve, swaggerUi.setup(openapiDocument));
 app.use(routes);
+app.use('/admin', express.static(path.join(__dirname, 'public', 'admin')));
 
 app.use(notFound);
 app.use(errorHandler);
