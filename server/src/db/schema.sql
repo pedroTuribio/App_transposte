@@ -5,6 +5,7 @@ CREATE TABLE IF NOT EXISTS users (
   cpf TEXT NOT NULL DEFAULT '',
   registration TEXT NOT NULL DEFAULT '',
   card_number TEXT NOT NULL DEFAULT '',
+  card_type TEXT NOT NULL DEFAULT 'Estudantil',
   password_hash TEXT NOT NULL,
   role TEXT NOT NULL DEFAULT 'user',
   created_at TEXT NOT NULL DEFAULT (datetime('now'))

@@ -20,19 +20,23 @@ class LoginViewModel extends ChangeNotifier {
   String _cpf = '';
   String _password = '';
   String _name = '';
+  String _cardType = CardTypes.estudantil;
   bool _isLoading = false;
   bool _submitted = false;
   String? _formError;
+
+  static const List<String> cardTypes = CardTypes.all;
 
   LoginMode get mode => _mode;
   bool get isRegister => _mode == LoginMode.register;
   bool get isLoading => _isLoading;
   String? get formError => _formError;
+  String get cardType => _cardType;
 
   String get title => isRegister ? 'Primeiro acesso' : 'Bem-vindo de volta';
   String get subtitle => isRegister
-      ? 'Cadastre-se com o CPF do aluno para consultar seu cartão.'
-      : 'Entre com o CPF do aluno para ver o saldo do seu cartão.';
+      ? 'Cadastre-se com o CPF para consultar seu cartão de transporte.'
+      : 'Entre com o CPF para ver o saldo do seu cartão.';
   String get submitLabel => isRegister ? 'Cadastrar e entrar' : 'Entrar';
   String get toggleLabel =>
       isRegister ? 'Já tenho conta — Entrar' : 'Primeiro acesso / Cadastrar';
@@ -71,6 +75,12 @@ class LoginViewModel extends ChangeNotifier {
     if (_submitted) notifyListeners();
   }
 
+  void onCardTypeChanged(String? value) {
+    if (value == null) return;
+    _cardType = value;
+    notifyListeners();
+  }
+
   void toggleMode() {
     _mode = isRegister ? LoginMode.signIn : LoginMode.register;
     _submitted = false;
@@ -94,7 +104,11 @@ class LoginViewModel extends ChangeNotifier {
 
     final Result<void> result = isRegister
         ? await _server.register(
-            name: _name.trim(), cpf: _cpf, password: _password)
+            name: _name.trim(),
+            cpf: _cpf,
+            password: _password,
+            cardType: _cardType,
+          )
         : await _server.login(cpf: _cpf, password: _password);
 
     _isLoading = false;

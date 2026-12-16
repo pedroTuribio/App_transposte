@@ -16,7 +16,7 @@ class LocalAccount {
     required this.balance,
     required this.transactions,
     this.cardStatus = 'Ativo',
-    this.cardType = 'Estudantil',
+    this.cardType = CardTypes.estudantil,
   });
 
   final String id;
@@ -78,7 +78,7 @@ class LocalAccount {
       registration: '${json['registration'] ?? ''}',
       cardNumber: '${json['cardNumber'] ?? ''}',
       cardStatus: '${json['cardStatus'] ?? 'Ativo'}',
-      cardType: '${json['cardType'] ?? 'Estudantil'}',
+      cardType: CardTypes.normalize('${json['cardType'] ?? CardTypes.estudantil}'),
       passwordHash: '${json['passwordHash'] ?? ''}',
       balance: parseDouble(json['balance']),
       transactions: transactions,
@@ -195,6 +195,7 @@ class LocalStore {
     required String name,
     required String cpf,
     required String password,
+    String cardType = CardTypes.estudantil,
   }) async {
     final digits = CpfUtils.digitsOnly(cpf);
     if (!CpfUtils.isValid(digits)) {
@@ -209,6 +210,7 @@ class LocalStore {
     }
 
     final id = accounts.length + 1;
+    final type = CardTypes.normalize(cardType);
     final account = LocalAccount(
       id: '$id',
       name: name.trim(),
@@ -216,6 +218,7 @@ class LocalStore {
       cpf: digits,
       registration: '202600${100 + id}',
       cardNumber: '2026 0010 ${id.toString().padLeft(4, '0')} 0001',
+      cardType: type,
       passwordHash: _hashPassword(digits, password),
       balance: 25,
       transactions: [],
@@ -335,6 +338,7 @@ class LocalStore {
         cpf: '39053344705',
         registration: '202600101',
         cardNumber: '2026 0010 1001 4821',
+        cardType: CardTypes.estudantil,
         passwordHash: _hashPassword('39053344705', '123456'),
         balance: 65,
         transactions: [
@@ -389,6 +393,7 @@ class LocalStore {
         cpf: '48291573050',
         registration: '202600102',
         cardNumber: '2026 0010 2002 7394',
+        cardType: CardTypes.comum,
         passwordHash: _hashPassword('48291573050', '123456'),
         balance: 54.5,
         transactions: [
@@ -436,6 +441,7 @@ class LocalStore {
         cpf: '12345678909',
         registration: '202600103',
         cardNumber: '2026 0010 3003 5510',
+        cardType: CardTypes.idoso,
         passwordHash: _hashPassword('12345678909', '123456'),
         balance: 42.5,
         transactions: [

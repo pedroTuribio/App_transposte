@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 
 abstract class ServerProfile {
   Future<Result<User>> loadUser();
+  Future<Result<Summary>> loadSummary();
 
   /// POST /auth/logout + limpeza da sessão local.
   Future<Result<void>> logout();
@@ -22,12 +23,14 @@ abstract class ServerProfile {
 class ServerProfileImpl implements ServerProfile {
   const ServerProfileImpl({
     required UserRepository userRepository,
+    required BalanceRepository balanceRepository,
     required AuthRepository authRepository,
     required SessionStorage sessionStorage,
     required ValueNotifier<ThemeMode> themeController,
     required ValueNotifier<bool> largeTextController,
     required ValueNotifier<bool> highContrastController,
   })  : _users = userRepository,
+        _balance = balanceRepository,
         _auth = authRepository,
         _storage = sessionStorage,
         _theme = themeController,
@@ -35,6 +38,7 @@ class ServerProfileImpl implements ServerProfile {
         _highContrast = highContrastController;
 
   final UserRepository _users;
+  final BalanceRepository _balance;
   final AuthRepository _auth;
   final SessionStorage _storage;
   final ValueNotifier<ThemeMode> _theme;
@@ -51,6 +55,9 @@ class ServerProfileImpl implements ServerProfile {
     }
     return result;
   }
+
+  @override
+  Future<Result<Summary>> loadSummary() => _balance.getSummary();
 
   @override
   Future<Result<void>> logout() async {

@@ -123,9 +123,31 @@ class _LoginViewState extends State<LoginView> {
                                   enabled: !vm.isLoading,
                                 ),
                                 const SizedBox(height: YellowSpacing.sm),
+                                DropdownButtonFormField<String>(
+                                  initialValue: vm.cardType,
+                                  decoration: const InputDecoration(
+                                    labelText: 'Tipo de cartão',
+                                    prefixIcon: Icon(Icons.credit_card_outlined),
+                                  ),
+                                  items: LoginViewModel.cardTypes
+                                      .map(
+                                        (type) => DropdownMenuItem<String>(
+                                          value: type,
+                                          child: Text(type),
+                                        ),
+                                      )
+                                      .toList(),
+                                  onChanged: vm.isLoading ? null : vm.onCardTypeChanged,
+                                ),
+                                const SizedBox(height: YellowSpacing.xxs),
+                                Text(
+                                  _benefitHint(vm.cardType),
+                                  style: YellowTypography.caption,
+                                ),
+                                const SizedBox(height: YellowSpacing.sm),
                               ],
                               YellowInput(
-                                label: 'CPF do aluno',
+                                label: 'CPF',
                                 hint: '000.000.000-00',
                                 controller: _cpfController,
                                 prefixIcon: Icons.person_outline_rounded,
@@ -216,6 +238,21 @@ class _LoginViewState extends State<LoginView> {
         ],
       ),
     );
+  }
+}
+
+String _benefitHint(String type) {
+  switch (type) {
+    case 'Comum':
+      return 'Tarifa integral.';
+    case 'Estudantil':
+      return 'Meia tarifa para estudantes.';
+    case 'Idoso':
+      return 'Gratuidade para idosos (conforme regras locais).';
+    case 'PCD':
+      return 'Gratuidade para PCD (conforme regras locais).';
+    default:
+      return '';
   }
 }
 

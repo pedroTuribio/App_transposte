@@ -85,7 +85,7 @@ class _ProfileViewState extends State<ProfileView> {
         ),
         const SizedBox(height: YellowSpacing.lg),
         const AppSectionHeader(
-          title: 'Dados do aluno',
+          title: 'Dados do titular',
           subtitle: 'Informações vinculadas ao cartão',
         ),
         const SizedBox(height: YellowSpacing.sm),
@@ -109,6 +109,18 @@ class _ProfileViewState extends State<ProfileView> {
                 icon: Icons.school_outlined,
                 label: 'Matrícula',
                 value: vm.registration,
+              ),
+              const Divider(height: 1),
+              _InfoTile(
+                icon: Icons.credit_card_outlined,
+                label: 'Tipo de cartão',
+                value: vm.cardType,
+              ),
+              const Divider(height: 1),
+              _InfoTile(
+                icon: Icons.local_offer_outlined,
+                label: 'Benefício',
+                value: vm.benefitLabel,
               ),
               if (vm.email.isNotEmpty) ...[
                 const Divider(height: 1),

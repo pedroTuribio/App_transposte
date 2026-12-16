@@ -48,7 +48,7 @@ class _SplashViewState extends State<SplashView> {
                   style: YellowTypography.title1
                       .copyWith(color: YellowColors.blue900)),
               const SizedBox(height: YellowSpacing.xs),
-              Text('Cartão Estudantil',
+              Text('Cartão de Transporte',
                   style: YellowTypography.body
                       .copyWith(color: YellowColors.blue900)),
               const SizedBox(height: YellowSpacing.xl),

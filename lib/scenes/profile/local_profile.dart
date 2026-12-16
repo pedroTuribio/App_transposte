@@ -27,6 +27,9 @@ class LocalProfileImpl implements ServerProfile {
   Future<Result<User>> loadUser() => _store.loadUser();
 
   @override
+  Future<Result<Summary>> loadSummary() => _store.loadSummary();
+
+  @override
   Future<Result<void>> logout() async {
     await _store.clearSession();
     return const Success<void>(null);

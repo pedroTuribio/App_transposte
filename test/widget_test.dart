@@ -134,6 +134,17 @@ class _FakeServerProfile implements ServerProfile {
       );
 
   @override
+  Future<Result<Summary>> loadSummary() async => const Success(
+        Summary(
+          balance: Balance(amount: 45),
+          cardStatus: 'Ativo',
+          cardType: 'Estudantil',
+          holderName: 'Pedro',
+          cardNumber: '2026 0010 1001 4821',
+        ),
+      );
+
+  @override
   Future<Result<void>> logout() async => const Success<void>(null);
 
   @override

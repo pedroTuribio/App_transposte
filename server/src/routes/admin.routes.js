@@ -22,7 +22,18 @@ router.get('/stats', (_req, res) => {
 });
 
 router.get('/users', (_req, res) => {
-  res.json(admin.listUsers());
+  const users = admin.listUsers().map((user) => ({
+    id: user.id,
+    name: user.name,
+    email: user.email,
+    cpf: user.cpf,
+    registration: user.registration,
+    cardType: user.card_type || 'Estudantil',
+    balance: user.balance,
+    isAdmin: user.role === 'admin',
+    createdAt: user.created_at,
+  }));
+  res.json(users);
 });
 
 router.get('/sessions', (req, res) => {

@@ -13,7 +13,7 @@ function summary(userId) {
   return {
     balance: { amount: balances.getAmount(userId), currency: 'BRL' },
     card_status: 'Ativo',
-    card_type: 'Estudantil',
+    card_type: user ? user.cardType || 'Estudantil' : 'Estudantil',
     holder_name: user ? user.name : '',
     card_number: user ? user.cardNumber : '',
     tripsCount: trips.length,

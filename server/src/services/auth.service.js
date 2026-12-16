@@ -50,7 +50,19 @@ function login(email, password) {
   return createSession(user);
 }
 
-function register({ name, email, password }) {
+const CARD_TYPES = new Set(['Comum', 'Estudantil', 'Idoso', 'PCD']);
+function normalizeCardType(value) {
+  const raw = String(value || '').trim();
+  if (CARD_TYPES.has(raw)) return raw;
+  const v = raw.toLowerCase();
+  if (v === 'estudante' || v === 'student') return 'Estudantil';
+  if (v === 'comum' || v === 'normal') return 'Comum';
+  if (v === 'idoso' || v === 'senior' || v === 'elderly') return 'Idoso';
+  if (v === 'pcd' || v === 'deficiente') return 'PCD';
+  return 'Estudantil';
+}
+
+function register({ name, email, password, cardType }) {
   if (users.findByEmail(email)) {
     return { conflict: true };
   }
@@ -66,6 +78,7 @@ function register({ name, email, password }) {
     cpf,
     registration: `202600${100 + id}`,
     cardNumber: `2026 0010 ${String(id).padStart(4, '0')} 0001`,
+    cardType: normalizeCardType(cardType),
     passwordHash: bcrypt.hashSync(password, 10),
   });
 

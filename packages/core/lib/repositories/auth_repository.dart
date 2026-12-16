@@ -28,14 +28,19 @@ class AuthRepository {
     });
   }
 
-  /// POST /auth/register  {"name","email","password"}
+  /// POST /auth/register  {"name","email","password","cardType"}
   Future<Result<void>> register({
     required String name,
     required String email,
     required String password,
+    String cardType = 'Estudantil',
   }) async {
-    final result = await _api.post('/auth/register',
-        body: {'name': name, 'email': email, 'password': password});
+    final result = await _api.post('/auth/register', body: {
+      'name': name,
+      'email': email,
+      'password': password,
+      'cardType': cardType,
+    });
     return result.map<void>((_) {});
   }
 

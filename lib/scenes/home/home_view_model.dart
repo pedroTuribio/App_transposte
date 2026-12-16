@@ -53,7 +53,7 @@ class HomeViewModel extends ChangeNotifier {
   String get balanceText => BrFormat.currency(_summary?.balance.amount ?? 0);
   String get greetingName {
     final name = _summary?.holderName.trim() ?? '';
-    return name.isEmpty ? 'Estudante' : name.split(' ').first;
+    return name.isEmpty ? 'Usuário' : name.split(' ').first;
   }
 
   List<Transaction> get transactions {

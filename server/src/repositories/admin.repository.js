@@ -3,7 +3,7 @@ const { getDb } = require('../db/database');
 function listUsers() {
   return getDb()
     .prepare(
-      `SELECT u.id, u.name, u.email, u.cpf, u.registration, u.role, u.created_at,
+      `SELECT u.id, u.name, u.email, u.cpf, u.registration, u.card_type, u.role, u.created_at,
               COALESCE(b.amount, 0) AS balance
        FROM users u
        LEFT JOIN balances b ON b.user_id = u.id

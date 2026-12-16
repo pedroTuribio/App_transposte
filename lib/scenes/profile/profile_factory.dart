@@ -21,6 +21,7 @@ class ProfileFactory {
           )
         : ServerProfileImpl(
             userRepository: dependencies.userRepository,
+            balanceRepository: dependencies.balanceRepository,
             authRepository: dependencies.authRepository,
             sessionStorage: dependencies.sessionStorage,
             themeController: dependencies.themeController,

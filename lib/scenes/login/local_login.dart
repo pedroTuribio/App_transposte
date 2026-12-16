@@ -20,6 +20,7 @@ class LocalLoginImpl implements ServerLogin {
     required String name,
     required String cpf,
     required String password,
+    required String cardType,
   }) =>
-      _store.register(name: name, cpf: cpf, password: password);
+      _store.register(name: name, cpf: cpf, password: password, cardType: cardType);
 }

@@ -22,6 +22,7 @@ abstract class ServerLogin {
     required String name,
     required String cpf,
     required String password,
+    required String cardType,
   });
 }
 
@@ -61,11 +62,13 @@ class ServerLoginImpl implements ServerLogin {
     required String name,
     required String cpf,
     required String password,
+    required String cardType,
   }) async {
     final registered = await _auth.register(
       name: name,
       email: emailFromCpf(cpf),
       password: password,
+      cardType: cardType,
     );
     if (registered is Failure<void>) return registered;
     return login(cpf: cpf, password: password);

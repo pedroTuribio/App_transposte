@@ -36,6 +36,10 @@ function migrate(database) {
     database.exec("ALTER TABLE users ADD COLUMN role TEXT NOT NULL DEFAULT 'user'");
   }
 
+  if (!userColumns.has('card_type')) {
+    database.exec("ALTER TABLE users ADD COLUMN card_type TEXT NOT NULL DEFAULT 'Estudantil'");
+  }
+
   const columns = new Set(
     database
       .prepare('PRAGMA table_info(sessions)')

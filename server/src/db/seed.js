@@ -11,6 +11,7 @@ const demoUsers = [
     cpf: '39053344705',
     registration: '202600101',
     cardNumber: '2026 0010 1001 4821',
+    cardType: 'Estudantil',
     balance: 65.0,
     transactions: [
       {
@@ -64,6 +65,7 @@ const demoUsers = [
     cpf: '48291573050',
     registration: '202600102',
     cardNumber: '2026 0010 2002 7394',
+    cardType: 'Comum',
     balance: 54.5,
     transactions: [
       {
@@ -110,6 +112,7 @@ const demoUsers = [
     cpf: '12345678909',
     registration: '202600103',
     cardNumber: '2026 0010 3003 5510',
+    cardType: 'Idoso',
     balance: 42.5,
     transactions: [
       {
@@ -157,8 +160,8 @@ function ensureAdmin(db) {
 
   const info = db
     .prepare(
-      `INSERT INTO users (name, email, cpf, registration, card_number, password_hash, role)
-       VALUES (?, ?, ?, ?, ?, ?, 'admin')`,
+      `INSERT INTO users (name, email, cpf, registration, card_number, card_type, password_hash, role)
+       VALUES (?, ?, ?, ?, ?, ?, ?, 'admin')`,
     )
     .run(
       'Administrador',
@@ -166,6 +169,7 @@ function ensureAdmin(db) {
       '00000000000',
       'ADMIN001',
       '0000 0000 0000 0000',
+      'Comum',
       bcrypt.hashSync(config.adminPassword, 10),
     );
 
@@ -180,8 +184,8 @@ function seed() {
 
   if (count === 0) {
     const insertUser = db.prepare(`
-      INSERT INTO users (id, name, email, cpf, registration, card_number, password_hash)
-      VALUES (@id, @name, @email, @cpf, @registration, @cardNumber, @passwordHash)
+      INSERT INTO users (id, name, email, cpf, registration, card_number, card_type, password_hash)
+      VALUES (@id, @name, @email, @cpf, @registration, @cardNumber, @cardType, @passwordHash)
     `);
     const insertBalance = db.prepare('INSERT INTO balances (user_id, amount) VALUES (?, ?)');
     const insertTransaction = db.prepare(`
@@ -200,6 +204,7 @@ function seed() {
           cpf: user.cpf,
           registration: user.registration,
           cardNumber: user.cardNumber,
+          cardType: user.cardType || 'Estudantil',
           passwordHash,
         });
         insertBalance.run(user.id, user.balance);

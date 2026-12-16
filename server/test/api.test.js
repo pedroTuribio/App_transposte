@@ -183,7 +183,9 @@ test('admin lista usuários, estatísticas e sessões (quem entrou)', async () =
   const users = await request(app).get('/admin/api/users').set(auth);
   assert.equal(users.status, 200);
   assert.ok(users.body.length >= 4);
-  assert.ok(users.body.some((user) => user.role === 'admin'));
+  const admin = users.body.find((user) => user.isAdmin);
+  assert.ok(admin);
+  assert.equal(admin.cardType, 'Comum');
   assert.ok(users.body.every((user) => !('password_hash' in user)));
 
   const stats = await request(app).get('/admin/api/stats').set(auth);

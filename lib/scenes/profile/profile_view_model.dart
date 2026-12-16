@@ -38,11 +38,14 @@ class ProfileViewModel extends ChangeNotifier {
   bool get isSavingPassword => _isSavingPassword;
   String? get passwordFormError => _passwordFormError;
 
-  String get name => _user?.name.isNotEmpty == true ? _user!.name : 'Estudante';
+  String get name => _user?.name.isNotEmpty == true ? _user!.name : 'Usuário';
   String get email => _user?.email ?? '';
   String get maskedCpf => CpfUtils.mask(_user?.cpf ?? '');
   String get registration =>
       _user?.registration.isNotEmpty == true ? _user!.registration : '---';
+  String _cardType = CardTypes.estudantil;
+  String get cardType => _cardType;
+  String get benefitLabel => CardTypes.benefitLabel(_cardType);
   String get initials {
     final parts = name.trim().split(RegExp(r'\s+'));
     final first = parts.first.isEmpty ? '' : parts.first[0];
@@ -64,6 +67,9 @@ class ProfileViewModel extends ChangeNotifier {
       _errorMessage = result.error.message;
     } else {
       _user = result.dataOrNull;
+      final summary = await _server.loadSummary();
+      final s = summary.dataOrNull;
+      if (s != null) _cardType = CardTypes.normalize(s.cardType);
       _status = ProfileStatus.ready;
     }
     notifyListeners();
