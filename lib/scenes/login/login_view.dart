@@ -89,7 +89,9 @@ class _LoginViewState extends State<LoginView> {
                             crossAxisAlignment: CrossAxisAlignment.stretch,
                             children: [
                               Text(
-                                vm.isRegister ? 'CRIAR CONTA' : 'ACESSO À CONTA',
+                                vm.isRegister
+                                    ? 'CRIAR CONTA'
+                                    : 'ACESSO À CONTA',
                                 style: YellowTypography.caption.copyWith(
                                   color: YellowColors.orange600,
                                   fontWeight: FontWeight.w700,
@@ -125,7 +127,8 @@ class _LoginViewState extends State<LoginView> {
                                   initialValue: vm.cardType,
                                   decoration: const InputDecoration(
                                     labelText: 'Tipo de cartão',
-                                    prefixIcon: Icon(Icons.credit_card_outlined),
+                                    prefixIcon:
+                                        Icon(Icons.credit_card_outlined),
                                   ),
                                   items: LoginViewModel.cardTypes
                                       .map(
@@ -135,7 +138,9 @@ class _LoginViewState extends State<LoginView> {
                                         ),
                                       )
                                       .toList(),
-                                  onChanged: vm.isLoading ? null : vm.onCardTypeChanged,
+                                  onChanged: vm.isLoading
+                                      ? null
+                                      : vm.onCardTypeChanged,
                                 ),
                                 const SizedBox(height: YellowSpacing.xxs),
                                 Text(

@@ -36,11 +36,34 @@
       "problemMatcher": []
     },
     {
-      "label": "check (analyze + testes + lint)",
+      "label": "flutter: format",
+      "type": "shell",
+      "command": "dart format --output=none --set-exit-if-changed lib test packages/core/lib",
+      "problemMatcher": []
+    },
+    {
+      "label": "flutter: coverage (min 75%)",
+      "type": "shell",
+      "command": "flutter test --coverage && dart run tool/check_coverage.dart coverage/lcov.info 75",
+      "problemMatcher": []
+    },
+    {
+      "label": "server: format:check",
+      "type": "shell",
+      "command": "npm run format:check",
+      "options": {
+        "cwd": "${workspaceFolder}/server"
+      },
+      "problemMatcher": []
+    },
+    {
+      "label": "check (CI completo)",
       "dependsOrder": "sequence",
       "dependsOn": [
+        "flutter: format",
         "flutter: analyze",
-        "flutter: test",
+        "flutter: coverage (min 75%)",
+        "server: format:check",
         "server: lint",
         "server: test"
       ],

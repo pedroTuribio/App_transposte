@@ -13,7 +13,7 @@ concurrency:
 
 jobs:
   flutter-check:
-    name: Flutter (pub get, analyze, test)
+    name: Flutter (format, analyze, test, coverage)
     runs-on: ubuntu-latest
     steps:
       - name: Checkout
@@ -28,15 +28,29 @@ jobs:
       - name: Instalar dependências
         run: flutter pub get
 
+      - name: Formatação
+        run: dart format --output=none --set-exit-if-changed lib test packages/core/lib
+
       - name: Análise estática
         run: flutter analyze --no-fatal-infos
 
-      - name: Testes
+      - name: Testes com cobertura
         if: hashFiles('test/**') != ''
-        run: flutter test
+        run: flutter test --coverage
+
+      - name: Cobertura mínima (75%)
+        if: hashFiles('test/**') != ''
+        run: dart run tool/check_coverage.dart coverage/lcov.info 75
+
+      - name: Publicar cobertura
+        if: hashFiles('coverage/lcov.info') != ''
+        uses: actions/upload-artifact@v4
+        with:
+          name: lcov
+          path: coverage/lcov.info
 
   node-check:
-    name: Node.js (install, syntax, test)
+    name: Node.js (install, lint, format, test)
     runs-on: ubuntu-latest
     defaults:
       run:
@@ -57,6 +71,12 @@ jobs:
 
       - name: Validar sintaxe do servidor
         run: node --check server.js
+
+      - name: Lint
+        run: npm run lint
+
+      - name: Formatação
+        run: npm run format:check
 
       - name: Testes
         run: npm test --if-present

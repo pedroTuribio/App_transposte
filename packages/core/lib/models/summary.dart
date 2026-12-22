@@ -91,7 +91,8 @@ class Summary {
     return Summary(
       balance: Balance.fromJson(rawBalance),
       cardStatus: '${json['card_status'] ?? json['status'] ?? 'Ativo'}',
-      cardType: CardTypes.normalize('${json['card_type'] ?? json['type'] ?? CardTypes.estudantil}'),
+      cardType: CardTypes.normalize(
+          '${json['card_type'] ?? json['type'] ?? CardTypes.estudantil}'),
       holderName: '${json['holder_name'] ?? json['name'] ?? ''}',
       cardNumber: '${json['card_number'] ?? ''}',
     );

@@ -78,7 +78,8 @@ class LocalAccount {
       registration: '${json['registration'] ?? ''}',
       cardNumber: '${json['cardNumber'] ?? ''}',
       cardStatus: '${json['cardStatus'] ?? 'Ativo'}',
-      cardType: CardTypes.normalize('${json['cardType'] ?? CardTypes.estudantil}'),
+      cardType:
+          CardTypes.normalize('${json['cardType'] ?? CardTypes.estudantil}'),
       passwordHash: '${json['passwordHash'] ?? ''}',
       balance: parseDouble(json['balance']),
       transactions: transactions,

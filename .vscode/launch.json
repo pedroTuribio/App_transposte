@@ -13,6 +13,12 @@
       "flutterMode": "profile"
     },
     {
+      "name": "Flutter (modo local)",
+      "request": "launch",
+      "type": "dart",
+      "args": ["--dart-define=LOCAL_MODE=true"]
+    },
+    {
       "name": "MockServer",
       "type": "node",
       "request": "launch",
