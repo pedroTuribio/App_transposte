@@ -75,7 +75,7 @@ class _LoginViewState extends State<LoginView> {
                                   ),
                                 ),
                                 Text(
-                                  'Mobilidade estudantil',
+                                  'Mobilidade urbana',
                                   style: YellowTypography.caption,
                                 ),
                               ],
@@ -89,9 +89,7 @@ class _LoginViewState extends State<LoginView> {
                             crossAxisAlignment: CrossAxisAlignment.stretch,
                             children: [
                               Text(
-                                vm.isRegister
-                                    ? 'CRIAR CONTA'
-                                    : 'ACESSO DO ESTUDANTE',
+                                vm.isRegister ? 'CRIAR CONTA' : 'ACESSO À CONTA',
                                 style: YellowTypography.caption.copyWith(
                                   color: YellowColors.orange600,
                                   fontWeight: FontWeight.w700,

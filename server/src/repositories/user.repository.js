@@ -9,6 +9,7 @@ function mapUser(row) {
     cpf: row.cpf,
     registration: row.registration,
     cardNumber: row.card_number,
+    cardType: row.card_type,
     passwordHash: row.password_hash,
     role: row.role,
   };
@@ -24,18 +25,18 @@ function findById(id) {
   return mapUser(row);
 }
 
-function create({ name, email, cpf, registration, cardNumber, passwordHash }) {
+function create({ name, email, cpf, registration, cardNumber, cardType, passwordHash }) {
   const db = getDb();
 
   const insert = db.transaction(() => {
     const info = db
       .prepare(
         `
-        INSERT INTO users (name, email, cpf, registration, card_number, password_hash)
-        VALUES (?, ?, ?, ?, ?, ?)
+        INSERT INTO users (name, email, cpf, registration, card_number, card_type, password_hash)
+        VALUES (?, ?, ?, ?, ?, ?, ?)
       `,
       )
-      .run(name, email, cpf, registration, cardNumber, passwordHash);
+      .run(name, email, cpf, registration, cardNumber, cardType || 'Estudantil', passwordHash);
     db.prepare('INSERT INTO balances (user_id, amount) VALUES (?, 0)').run(info.lastInsertRowid);
     return Number(info.lastInsertRowid);
   });

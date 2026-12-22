@@ -701,7 +701,7 @@ class _HomeBalanceCard extends StatelessWidget {
                               ),
                             ),
                             Text(
-                              'Mobilidade estudantil',
+                              'Cartão de transporte',
                               style: YellowTypography.caption.copyWith(
                                 color: YellowColors.neutral0
                                     .withValues(alpha: 0.58),
@@ -792,7 +792,7 @@ class _HomeBalanceCard extends StatelessWidget {
                             ),
                             const SizedBox(height: YellowSpacing.xxs),
                             Text(
-                              holderName.isEmpty ? 'Estudante' : holderName,
+                              holderName.isEmpty ? 'Titular' : holderName,
                               maxLines: 1,
                               overflow: TextOverflow.ellipsis,
                               style: YellowTypography.bodyBold.copyWith(

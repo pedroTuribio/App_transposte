@@ -82,6 +82,7 @@ class _ProfileViewState extends State<ProfileView> {
           name: vm.name,
           initials: vm.initials,
           cpf: vm.maskedCpf,
+          cardType: vm.cardType,
         ),
         const SizedBox(height: YellowSpacing.lg),
         const AppSectionHeader(
@@ -403,11 +404,13 @@ class _ProfileHero extends StatelessWidget {
     required this.name,
     required this.initials,
     required this.cpf,
+    required this.cardType,
   });
 
   final String name;
   final String initials;
   final String cpf;
+  final String cardType;
 
   @override
   Widget build(BuildContext context) {
@@ -504,7 +507,7 @@ class _ProfileHero extends StatelessWidget {
                             ),
                           ),
                           child: Text(
-                            'Aluno · Estudantil',
+                            'Cartão $cardType',
                             style: YellowTypography.caption.copyWith(
                               color: YellowColors.yellow500,
                               fontWeight: FontWeight.w700,
