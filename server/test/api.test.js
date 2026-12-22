@@ -25,6 +25,19 @@ test('login do Pedro devolve token, refresh token e usuário', async () => {
   assert.equal(res.body.user.name, 'Pedro');
 });
 
+test('login sem credenciais devolve mensagem de validação', async () => {
+  const res = await request(app).post('/auth/login').send({});
+
+  assert.equal(res.status, 400);
+  assert.equal(res.body.message, 'Informe e-mail e senha.');
+});
+
+test('CORS não permite origem arbitrária por padrão', async () => {
+  const res = await request(app).get('/').set('Origin', 'https://exemplo.invalido');
+
+  assert.equal(res.headers['access-control-allow-origin'], undefined);
+});
+
 test('login inválido devolve 401', async () => {
   const res = await request(app)
     .post('/auth/login')

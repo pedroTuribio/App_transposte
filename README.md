@@ -74,8 +74,10 @@ npm start
 - **Banco SQLite:** `server/data/meu-transporte.db` (criado e populado no primeiro start).
 - **Autenticação:** JWT curto (padrão `15m`) + **refresh token rotativo**
   (`/auth/refresh`), com revogação de sessão (`/auth/logout`).
-- **Segurança:** Helmet, CORS, rate limit, validação com Zod e refresh token
-  salvo apenas como hash SHA-256.
+- **Segurança:** Helmet, CORS restrito a origens locais (configurável via
+  `CORS_ORIGIN`), rate limit, validação com Zod e refresh token salvo apenas
+  como hash SHA-256. Em `NODE_ENV=production`, `JWT_SECRET` e `ADMIN_PASSWORD`
+  são obrigatórios e não aceitam os padrões de desenvolvimento.
 - **Camadas:** `src/routes` → `src/services` → `src/repositories` → `src/db`.
 
 ### Painel administrativo
@@ -100,6 +102,8 @@ logins (data/hora, usuário, CPF, perfil e status da sessão), lendo da tabela
 > dados e não existe registro central de logins.
 
 ### Aplicativo Flutter
+
+Plataformas versionadas: `android`, `ios`, `linux` e `web` (`dev.meutransporte.meu_transporte_app`).
 
 ```bash
 flutter pub get
@@ -181,7 +185,12 @@ dart format --output=none --set-exit-if-changed lib test packages/core/lib
 
 ### Docker
 
+Defina `JWT_SECRET` e `ADMIN_PASSWORD` antes de subir (o servidor falha em
+`NODE_ENV=production` se usar os valores padrão de desenvolvimento):
+
 ```bash
+export JWT_SECRET="$(openssl rand -hex 32)"
+export ADMIN_PASSWORD="$(openssl rand -hex 16)"
 docker compose up --build   # API em http://localhost:8080
 docker compose down
 ```
@@ -222,4 +231,4 @@ dart run tool/check_coverage.dart coverage/lcov.info 75
 cd server && npm test
 ```
 
-Última execução: **29 testes do app** e **14 testes da API**, incluindo fluxos de integração, armazenamento seguro, UX, modo local e painel admin, com `flutter analyze` sem erros nem warnings.
+Última execução: **29 testes do app** (83,9% de cobertura) e **16 testes da API**, incluindo fluxos de integração, armazenamento seguro, UX, modo local e painel admin, com `flutter analyze` sem erros nem warnings.
